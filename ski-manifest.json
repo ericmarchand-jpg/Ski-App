@@ -3,7 +3,7 @@
   "short_name": "Ski",
   "lang": "fr-CA",
   "id": "./",
-  "start_url": "./ski-index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef3f8",
