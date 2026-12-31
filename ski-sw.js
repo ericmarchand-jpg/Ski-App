@@ -2,7 +2,7 @@
 // - La page (index.html) : réseau d'abord ; sans réseau, la dernière copie gardée.
 // - Icônes, manifeste, polices : copie gardée, mise à jour en arrière-plan.
 // - Les données (Google Apps Script) ne passent pas par ici : l'app garde déjà sa propre copie.
-const CACHE = "ski-app-v2";
+const CACHE = "ski-app-v3";
 const CORE = ["./", "./index.html", "./ski-manifest.json", "./ski-icon-192.png", "./ski-icon-512.png", "./ski-icon-maskable-512.png", "./ski-apple-touch-icon.png"];
 const PAGE = new URL("./index.html", self.registration.scope).href;
 
@@ -28,7 +28,7 @@ self.addEventListener("fetch", e => {
   const same = url.origin === self.location.origin;
   const isPage = req.mode === "navigate" || (same && (url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")));
   if(isPage){ e.respondWith(networkFirst(req)); return; }
-  if(same || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com"){ e.respondWith(staleWhileRevalidate(req)); }
+  if(same || url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com" || (url.hostname === "www.skirelais.com" && url.pathname.endsWith("/carte-pistes.jpg"))){ e.respondWith(staleWhileRevalidate(req)); }
 });
 
 function fetchWithTimeout(req, ms){
