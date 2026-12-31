@@ -116,6 +116,7 @@ tr.no td{color:var(--muted)}
 #trMode button{min-height:36px;font-size:.85rem}
 #tip{position:fixed;z-index:200;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--board);border-radius:12px;padding:10px 14px;font-size:1.1rem;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;max-width:calc(100vw - 16px)}#tip small{display:block;opacity:.75;font-size:.8rem}#tip .lv{box-shadow:0 0 0 2px var(--board)}#tip .l3,#tip .l4{background:var(--board);color:var(--ink);box-shadow:none}
 #trMine{margin-top:8px}.mini{display:flex;align-items:center;gap:4px}.mini b{min-width:28px;text-align:center;font-size:1.15rem}.mini button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--blue);background:none;color:var(--blue);font-size:1.3rem;font-weight:700;cursor:pointer}
+.chk.only{margin:10px 0 4px;padding:4px 0;cursor:pointer}.chk.only small{display:block;font-weight:400;color:var(--muted);font-size:.85rem}.page>.chk.only{column-span:all}
 /* repliable */
 .fold{margin-top:8px}.card>.fold:first-child{margin-top:0}
 .fold summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--blue)}
@@ -189,6 +190,7 @@ a{color:var(--blue)}
 
 
 
+
 </style>
 </head>
 <body>
@@ -236,8 +238,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-30.10", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-30.11", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-30.11", ["Carte et liste : option « Ouvertes seulement »."]],
   ["2026-12-30.10", ["Ajout d’équipement par lien : tout s’ajoute d’un coup, après vérification."]],
   ["2026-12-30.9", ["Onglet Saison simplifié : l’essentiel d’abord, le reste replié.", "Ajouter une journée : touche les pistes faites, chacune a son − et son +.", "Descentes et durée : des boutons, sans clavier.", "Garde le doigt sur un numéro de piste pour voir son nom, ou choisis « Noms »."]],
   ["2026-12-30.8", ["La page de l’app s’appelle simplement index.html."]],
@@ -661,27 +664,30 @@ function labels(){
     put.push(best); return {g, ...best};
   });
 }
+let onlyOpen = ls.get("ski-only-open") === "1";   // carte et liste : cacher ce qui est fermé
+const shown = g => !onlyOpen || !cond || stateOf(g) === 1;
+const openBox = () => { const c = [TRAILS.filter(t => stateOf(t) === 1).length, LIFTS.filter(l => stateOf({id: l.id, lift: true}) === 1).length]; return `<label class="chk only"><input type="checkbox" data-only${onlyOpen ? " checked" : ""}${cond ? "" : " disabled"}><span><b>Ouvertes seulement</b><small>${cond ? `${pl(c[0], "piste")} et ${pl(c[1], "remontée")} ${isNight() ? "ce soir" : "aujourd’hui"}` : "Conditions pas encore disponibles"}</small></span></label>`; };
 const stateOf = (g) => { const c = cond && (g.lift ? cond.lifts : cond.trails)[g.id]; return c ? c[isNight() ? 1 : 0] : undefined; };
 function renderMap(){
   const el = $("p-map"), seg = `<div class="seg">${[["map","Interactive"],["list","Liste"],["off","Officielle"]].map(([k, l]) => `<button data-map="${k}" aria-pressed="${mapView === k}">${l}</button>`).join("")}</div>`;
   if(mapView === "map"){
     if(!$("mapBox")){
       el.innerHTML = seg + `<div id="mapGrid"><div><div id="mapBox"><svg role="img" aria-label="Carte interactive des pistes du Relais"></svg><div class="mpick" id="mpick" hidden></div></div><div class="mz"><button data-z="in" aria-label="Agrandir">+</button><button data-z="out" aria-label="Réduire">−</button><button data-z="fit" aria-label="Vue complète">⤢</button><button data-z="me" aria-label="Ma position">◎</button></div>
-        <p class="muted" id="mapNote"></p></div><div id="mapSide"></div></div>`;
+        <div id="onlyBox"></div><p class="muted" id="mapNote"></p></div><div id="mapSide"></div></div>`;
       mapGestures();
     }
-    if(innerWidth >= 900) $("mapSide").innerHTML = lists();
+    $("onlyBox").innerHTML = openBox(); if(innerWidth >= 900) $("mapSide").innerHTML = lists();
     paintMap(); return;
   }
   if(mapView === "off"){ el.innerHTML = seg + `<div class="omap" id="omap"><img src="https://www.skirelais.com/wp-content/themes/skirelais/assets/images/common/carte-pistes.jpg" alt="Carte officielle des pistes du Relais"></div><p class="muted">Touche la carte pour l’agrandir. Image : <a href="https://www.skirelais.com/hiver/pistes-conditions-de-neige/" target="_blank" rel="noopener">skirelais.com</a></p>`; return; }
-  el.innerHTML = seg + lists();
+  el.innerHTML = seg + openBox() + lists();
 }
 function lists(){
   const st = Object.fromEntries(trailStats(visits(seasonOf(todayStr()))).map(r => [r.t.id, r.n]));
   const pills = c => !c ? `<span class="pill">?</span>` : ["Jour", "Soir"].map((l, i) => c[i] === undefined ? "" : `<span class="pill ${c[i] === 1 ? "on" : c[i] === 0 ? "off" : ""}">${c[i] === null ? "–" : l}</span>`).join(" ");
   const shut = c => c && c[isNight() ? 1 : 0] !== 1 ? " shut" : "";
-  return `<div class="card"><h2>Remontées</h2>${LIFTS.map(l => { const c = cond && cond.lifts[l.id]; return `<button class="tr${shut(c)}" data-pick="L${l.id}"><span class="lv lift">${l.id}</span><span class="nm"><b>${l.name}</b></span>${pills(c)}</button>`; }).join("")}</div>
-    <div class="card"><h2>Pistes</h2>${TRAILS.map(t => { const c = cond && cond.trails[t.id]; return `<button class="tr${shut(c)}" data-pick="T${t.id}">${lvl(t)}<span class="nm"><b>${t.name}</b><small>${LVL[t.lvl]} · ${nf(t.len)} m${t.kind ? " · " + t.kind : ""}${st[t.id] ? ` · faite ${st[t.id]} fois` : ""}</small></span>${pills(c)}</button>`; }).join("")}</div>
+  return `<div class="card"><h2>Remontées</h2>${LIFTS.filter(l => shown({id: l.id, lift: true})).map(l => { const c = cond && cond.lifts[l.id]; return `<button class="tr${shut(c)}" data-pick="L${l.id}"><span class="lv lift">${l.id}</span><span class="nm"><b>${l.name}</b></span>${pills(c)}</button>`; }).join("")}</div>
+    <div class="card"><h2>Pistes</h2>${TRAILS.filter(shown).map(t => { const c = cond && cond.trails[t.id]; return `<button class="tr${shut(c)}" data-pick="T${t.id}">${lvl(t)}<span class="nm"><b>${t.name}</b><small>${LVL[t.lvl]} · ${nf(t.len)} m${t.kind ? " · " + t.kind : ""}${st[t.id] ? ` · faite ${st[t.id]} fois` : ""}</small></span>${pills(c)}</button>`; }).join("")}</div>
     <p class="muted">Vert : ouvert. Rouge : fermé. Tiret : non offert le soir.${cond ? " Selon Le Relais, " + esc(cond.updated) + "." : ""}</p>`;
 }
 function fitBox(){ const P = MAP.flatMap(g => g.pts), xs = P.map(p => p.x), ys = P.map(p => p.y), a = Math.min(...xs) - 40, b = Math.max(...xs) + 40, c = Math.min(...ys) - 60, d = Math.max(...ys) + 80; return {x:a, y:c, w:b-a, h:d-c}; }
@@ -691,16 +697,16 @@ function paintMap(){
   const svg = box.querySelector("svg"), r = box.clientWidth / box.clientHeight;
   if(!vb){ SY = 1; layout(); let f = fitBox(); SY = Math.max(1, Math.min(1.7, f.w / r / f.h)); layout(); f = fitBox(); let {x, y, w, h} = f; if(w / h < r){ const n = h * r; x -= (n - w) / 2; w = n; } else { const n = w / r; y -= (n - h) / 2; h = n; } vb = {x, y, w, h}; home = {...vb}; }
   const cls = g => (g.lift ? "lift" : "l" + TR[g.id].lvl) + (stateOf(g) !== undefined && stateOf(g) !== 1 ? " shut" : "");
-  const tr = MAP.filter(g => !g.lift), li = MAP.filter(g => g.lift), S = sel && MAP.filter(g => (g.lift ? "L" : "T") + g.id === sel), trk = gps ? gps.pts : ls.json(K.last);
+  const tr = MAP.filter(g => !g.lift && shown(g)), li = MAP.filter(g => g.lift && shown(g)), S = sel && MAP.filter(g => (g.lift ? "L" : "T") + g.id === sel), trk = gps ? gps.pts : ls.json(K.last);
   svg.innerHTML = `<g>${tr.map(g => `<path class="g bed" d="${path(g.pts)}"/>`).join("")}</g>${S ? S.map(g => `<path class="g sel" d="${path(g.pts)}"/>`).join("") : ""}
     ${tr.map(g => `<path class="g line ${cls(g)}" d="${path(g.pts)}"/>`).join("")}${li.map(g => `<path class="g ${cls(g)}" style="opacity:${cls(g).includes("shut") ? .4 : 1}" d="${path(g.pts)}"/>`).join("")}
     ${trk && trk.length > 1 ? `<path class="g track" d="${path(trk.map(p => toXY(p[1], p[2])).filter(onHill).map(proj))}"/>` : ""}
     <g class="k" ${at(4071, 8)}><text class="place" y="26">Chalet central</text></g><g class="k" ${at(3777, -363)}><text class="place" y="26" style="text-anchor:end" x="20">Secteur ouest</text></g><g class="k" ${at(3380, 640)}><text class="place" y="-26">Sommet 429 m</text></g>
-    ${LAB.map(l => `<g class="k lb ${cls(l.g)}" data-x="${l.x}" data-y="${l.y}">${shape(l.g.lift ? 0 : TR[l.g.id].lvl, l.g.lift)}<text>${l.g.id}</text></g>`).join("")}
+    ${LAB.filter(l => shown(l.g)).map(l => `<g class="k lb ${cls(l.g)}" data-x="${l.x}" data-y="${l.y}">${shape(l.g.lift ? 0 : TR[l.g.id].lvl, l.g.lift)}<text>${l.g.id}</text></g>`).join("")}
     ${hereP && onHill(hereP) ? `<g class="k" data-x="${proj(hereP).x}" data-y="${proj(hereP).y}"><circle r="15" fill="var(--sun)" opacity=".35"/><circle r="7" fill="var(--sun)" stroke="var(--board)" stroke-width="2.5"/></g>` : ""}`;
   view(); pick();
   const missing = TRAILS.filter(t => !GEO.some(g => g.id === t.id)).map(t => t.id).join(", ");
-  $("mapNote").innerHTML = `${cond ? `Pâle : fermé ${isNight() ? "ce soir" : "aujourd’hui"}. ` : ""}Même vue que la carte officielle, tracés approximatifs. Sans tracé : ${missing}. Tracés © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.`;
+  $("mapNote").innerHTML = `${cond && !onlyOpen ? `Pâle : fermé ${isNight() ? "ce soir" : "aujourd’hui"}. ` : ""}${onlyOpen && cond && TRAILS.some(t => stateOf(t) === 1 && !GEO.some(g => g.id === t.id)) ? "Ouvertes mais sans tracé : " + TRAILS.filter(t => stateOf(t) === 1 && !GEO.some(g => g.id === t.id)).map(t => t.id).join(", ") + ". " : ""}Même vue que la carte officielle, tracés approximatifs. Sans tracé : ${missing}. Tracés © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.`;
 }
 function view(){ const box = $("mapBox"); if(!box) return; const svg = box.querySelector("svg"); svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); const k = vb.w / box.clientWidth, s = box.clientWidth < 600 ? Math.min(1.1, .74 * Math.sqrt(home.w / vb.w)) : 1; svg.querySelectorAll(".k").forEach(g => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${k * (g.classList.contains("lb") ? s : Math.max(s, .9))})`)); }
 const onHill = p => locate(p).best < 200, at = (a, o) => { const p = proj({x: o * .7603, y: a * 1.112}); return `data-x="${p.x}" data-y="${p.y}"`; };
@@ -725,8 +731,8 @@ function mapGestures(){
   const up = e => {
     if(P.delete(e.pointerId) && e.type === "pointerup" && moved < 9 && !P.size){
       const c = W(e.clientX, e.clientY), k = vb.w / box.clientWidth, p = c; let b = null, bd = 26 * k;
-      LAB.forEach(l => { const d = Math.hypot(l.x - c.x, l.y - c.y) - 6 * k; if(d < 12 * k && d - 20 * k < bd){ bd = d - 20 * k; b = l.g; } });
-      if(!b) MAP.forEach(g => { for(let i = 1; i < g.pts.length; i++){ const d = segDist(p, {a: {...g.pts[i-1], z: 0}, b: {...g.pts[i], z: 0}}).d; if(d < bd){ bd = d; b = g; } } });
+      LAB.filter(l => shown(l.g)).forEach(l => { const d = Math.hypot(l.x - c.x, l.y - c.y) - 6 * k; if(d < 12 * k && d - 20 * k < bd){ bd = d - 20 * k; b = l.g; } });
+      if(!b) MAP.filter(shown).forEach(g => { for(let i = 1; i < g.pts.length; i++){ const d = segDist(p, {a: {...g.pts[i-1], z: 0}, b: {...g.pts[i], z: 0}}).d; if(d < bd){ bd = d; b = g; } } });
       sel = b ? (b.lift ? "L" : "T") + b.id : null; paintMap();
     }
   };
@@ -1102,6 +1108,7 @@ $("app").addEventListener("click", e => {
 });
 $("app").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.fold; if(k) opened[k] = e.target.open; }, true);
 $("app").addEventListener("change", async e => {
+  if(e.target.dataset.only !== undefined){ onlyOpen = e.target.checked; ls.set("ski-only-open", onlyOpen ? "1" : "0"); if(sel && !shown({id: sel.slice(1), lift: sel[0] === "L"})) sel = null; render(); return; }
   if(e.target.dataset.li !== undefined){ const k = logKey(logData[+e.target.dataset.li]); if(e.target.checked) logSel.add(k); else logSel.delete(k); renderLog(); }
   if(e.target.id === "lgFrom" || e.target.id === "lgTo"){ logF = V("lgFrom"); logT = V("lgTo"); renderLog(); }
   if(e.target.id === "seaSel"){ season = e.target.value; render(); }
@@ -1215,6 +1222,7 @@ document.addEventListener("mousedown", e => {
 document.addEventListener("keydown", e => { if(e.key === "Escape" && fpInput){ fpClose(); } });
 window.addEventListener("resize", () => fpPlace());
 document.addEventListener("scroll", () => { if(fpInput && !fpInput.isConnected) fpClose(); else fpPlace(); }, true);
+
 
 
 
