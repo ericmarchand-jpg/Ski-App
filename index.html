@@ -233,6 +233,7 @@ a{color:var(--blue)}
 </nav>
 <div class="ov" id="sheet" hidden><div class="ovbox" role="dialog" aria-modal="true"><div class="ovhead"><span id="shTitle"></span><button class="ovx" data-close aria-label="Fermer">×</button></div><div id="shBody"></div></div></div>
 <div id="tip" role="status" hidden></div>
+<input type="file" id="gpxFile" hidden>
 <div id="pocket" hidden><div><b id="pkRuns">0</b><span>descentes</span><p id="pkInfo"></p><small>Écran gardé allumé pour le GPS.<br>N’appuie pas sur le bouton de verrouillage.</small></div><div id="pkSlide"><span>Glisse pour sortir</span><button id="pkKnob" aria-label="Glisser pour sortir du mode poche">→</button></div></div>
 <script>
 // Copyright (c) 2009 Kazuhiko Arase
@@ -242,8 +243,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.3", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.4", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.4", ["Importer un GPX : corrigé, le fichier choisi était perdu au retour dans l’app et rien ne se passait."]],
   ["2026-12-31.3", ["Importer un GPX : tous les fichiers peuvent être choisis (Android les grisait parfois), même si une journée est déjà arrêtée.", "Si l’import échoue, l’app dit exactement pourquoi."]],
   ["2026-12-31.2", ["GPS : si rien n’est compté, l’app dit pourquoi (position approximative, signal faible, coupure, hors des pistes).", "GPS : accepte un signal moins précis et se relance tout seul après une coupure.", "Mode poche : glisser pour sortir, plus de sortie par accident.", "État du GPS, batterie utilisée, et bouton pour envoyer la trace."]],
   ["2026-12-31.1", ["« Ouvertes seulement » : si les conditions manquent, l’app dit pourquoi et offre de réessayer.", "Le Relais : touche une piste ouverte pour la voir sur la carte."]],
@@ -867,7 +869,7 @@ function gpsSave(){
 }
 function gpsClear(keep){ if(keep) ls.set(K.last, JSON.stringify(gps.pts)); watchOff(); gps = null; res = null; ls.del(K.gps); render(); }
 let impMsg = "";
-const impCard = () => `<div class="card"><h2>Importer un fichier GPX</h2><p>Tu enregistres déjà avec une montre ou une autre app ? Importe la trace : l’analyse est la même, et ton téléphone peut rester verrouillé.</p>${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}<button class="btn ghost wide" data-gps="import">Choisir un fichier GPX</button><input type="file" id="gpxFile" hidden></div>`;
+const impCard = () => `<div class="card"><h2>Importer un fichier GPX</h2><p>Tu enregistres déjà avec une montre ou une autre app ? Importe la trace : l’analyse est la même, et ton téléphone peut rester verrouillé.</p>${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}<button class="btn ghost wide" data-gps="import">Choisir un fichier GPX</button></div>`;
 // GPX (trkpt, rtept, wpt), TCX (Trackpoint) ou KML (gx:Track)
 function importGpx(txt, name){
   const x = new DOMParser().parseFromString(String(txt).replace(/^[\uFEFF\s]+/, ""), "text/xml"), all = (n, t) => [...n.getElementsByTagNameNS("*", t)], one = (n, t) => { const m = all(n, t)[0]; return m ? m.textContent.trim() : ""; };
@@ -1189,7 +1191,7 @@ $("app").addEventListener("click", e => {
   else if(d.gps === "drop"){ if(confirm("Supprimer ce suivi sans l’enregistrer ?")) gpsClear(); }
   else if(d.gps === "pocket"){ $("pocket").hidden = false; wake(); renderPocket(); if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
   else if(d.gps === "export") exportGpx();
-  else if(d.gps === "import") $("gpxFile").click();
+  else if(d.gps === "import"){ $("gpxFile").value = ""; $("gpxFile").click(); }
   else if(d.sea){ seaView = d.sea; render(); }
   else if(d.more){ if(d.more === "days") allDays = !allDays; else allTrails = !allTrails; render(); }
   else if(d.cal){ const x = new Date(calY, calM + +d.cal, 1); calY = x.getFullYear(); calM = x.getMonth(); render(); }
@@ -1206,9 +1208,13 @@ $("app").addEventListener("change", async e => {
   if(e.target.id === "lgFrom" || e.target.id === "lgTo"){ logF = V("lgFrom"); logT = V("lgTo"); renderLog(); }
   if(e.target.id === "seaSel"){ season = e.target.value; render(); }
   if(e.target.id === "capH") $("capN").textContent = Math.floor(+e.target.value * 60 / cycleMin().m);
-  if(e.target.id === "gpxFile" && e.target.files[0]){ const f = e.target.files[0]; e.target.value = "";
+});
+// Champ hors des onglets : un nouvel affichage au retour du sélecteur de fichiers ne le détruit pas
+$("gpxFile").addEventListener("change", async e => {
+  if(e.target.files[0]){ const f = e.target.files[0]; toast("Lecture de " + f.name + "…");
     if(gps && gps.pts.length && !confirm("Remplacer la journée affichée par ce fichier ? Si elle n’est pas enregistrée, elle sera perdue.")) return;
     let m; try{ m = importGpx(await f.text(), f.name); }catch(x){ m = "Impossible de lire ce fichier : " + x.message; }
+    $("gpxFile").value = "";
     if(m){ impMsg = m; renderGps(); const k = $("impMsg"); if(k) k.scrollIntoView({block: "center"}); } }
 });
 $("sheet").addEventListener("click", e => {
