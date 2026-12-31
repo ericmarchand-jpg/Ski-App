@@ -242,8 +242,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.2", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.3", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.3", ["Importer un GPX : tous les fichiers peuvent être choisis (Android les grisait parfois), même si une journée est déjà arrêtée.", "Si l’import échoue, l’app dit exactement pourquoi."]],
   ["2026-12-31.2", ["GPS : si rien n’est compté, l’app dit pourquoi (position approximative, signal faible, coupure, hors des pistes).", "GPS : accepte un signal moins précis et se relance tout seul après une coupure.", "Mode poche : glisser pour sortir, plus de sortie par accident.", "État du GPS, batterie utilisée, et bouton pour envoyer la trace."]],
   ["2026-12-31.1", ["« Ouvertes seulement » : si les conditions manquent, l’app dit pourquoi et offre de réessayer.", "Le Relais : touche une piste ouverte pour la voir sur la carte."]],
   ["2026-12-30.13", ["Remontées : le nom et le nombre de fois, dans Skier, dans chaque journée et dans Mes pistes.", "Détail de chaque descente : heure, remontée, attente, pistes, distance et vitesses."]],
@@ -835,7 +836,7 @@ function renderGps(){
       <div class="card"><h2>Combien de descentes possibles ?</h2>${k.left > 0 ? `<p>D’ici la fermeture (${fh(k.h[1])}), environ <b>${pl(k.n, "descente")}</b>.</p>` : ""}
       <div class="row"><label class="grow" style="margin:0">Si je skie <select id="capH">${[1,1.5,2,2.5,3,4,5,6,8].map(h => `<option value="${h}"${h === hrs ? " selected" : ""}>${nf(h, h % 1 ? 1 : 0)} h</option>`).join("")}</select></label><div class="num grow" style="text-align:center"><b id="capN">${Math.floor(hrs * 60 / k.c.m)}</b><span>descentes environ</span></div></div>
       <p class="muted" style="margin-bottom:0">${k.c.n ? `Ton rythme : une descente aux ${nf(k.c.m, 1)} min, attente et pauses comprises (${pl(k.c.n, "journée")}).` : "Rythme de départ : 12 min par descente, une hypothèse. Il s’ajustera à tes vraies journées."}</p></div>
-      <div class="card"><h2>Importer un fichier GPX</h2><p>Tu enregistres déjà avec une montre ou une autre app ? Importe la trace : l’analyse est la même, et ton téléphone peut rester verrouillé.</p><button class="btn ghost wide" data-gps="import">Choisir un fichier GPX</button><input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,text/xml" hidden></div>`;
+      ${impCard()}`;
     return;
   }
   const r = res, mins = gps.pts.length ? (gps.on ? (Date.now() - gps.start) / 60000 : r.mins) : 0, n = r.runs.length, cyc = n >= 2 ? (r.runs[n-1].t1 - r.runs[0].t0) / 60 / (n - .5) : 0, k = cap(), more = Math.floor(k.left * 60 / (cyc || k.c.m));
@@ -846,7 +847,7 @@ function renderGps(){
     ${gps.on ? `<button class="btn big" data-gps="pocket">Mode poche</button><button class="btn ghost wide" data-gps="stop">Terminer ma journée</button><p class="muted" style="margin-bottom:0;text-align:center">${esc(gpsMsg)}${"wakeLock" in navigator ? "" : ". Cet appareil ne peut pas garder l’écran allumé : règle le verrouillage automatique à « Jamais »."}</p>`
       : `${scriptV === 3 ? `<p class="pill warn" style="white-space:normal;display:block">Pour garder le détail de chaque descente, installe d’abord la version 4 du script Google.</p>` : ""}<button class="btn big" data-gps="save">Enregistrer</button><div class="row" style="margin-top:10px">${gps.gpx ? "" : `<button class="btn ghost grow" data-gps="start">Reprendre</button>`}<button class="btn danger grow" data-gps="drop">Supprimer</button></div>`}</div>
     ${Object.keys(r.lifts).length ? `<div class="card">${liftDetail(r.lifts, toLog(r.runs, gps.start))}</div>` : ""}
-    <div class="card"><h2>Mes descentes</h2>${n ? toLog(r.runs, gps.start).map(runCard).reverse().join("") : gps.on ? `<p class="empty">La première apparaîtra après 30 m de dénivelé.</p>` : `<p><b>Rien n’a été compté.</b> ${whyNone()}</p>`}</div>${gpsState()}`;
+    <div class="card"><h2>Mes descentes</h2>${n ? toLog(r.runs, gps.start).map(runCard).reverse().join("") : gps.on ? `<p class="empty">La première apparaîtra après 30 m de dénivelé.</p>` : `<p><b>Rien n’a été compté.</b> ${whyNone()}</p>`}</div>${gpsState()}${gps.on ? "" : impCard()}`;
 }
 const ms = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 >= 1 ? " " + pad(Math.round(s % 60)) : ""}` : `${Math.round(s)} s`;
 const toLog = (runs, start) => runs.map(r => { const d = new Date(start + r.t0 * 1000); return {h: pad(d.getHours()) + ":" + pad(d.getMinutes()), l: r.l, p: r.tr.join("+"), z: r.z, d: r.d, s: r.s, v: r.v, w: r.w, m: r.m}; });
@@ -865,12 +866,22 @@ function gpsSave(){
     vmax: Math.max(had ? +old.vmax || 0 : 0, r.vmax), mins: (had ? +old.mins || 0 : 0) + r.mins, log: [...(had ? old.log || [] : []), ...toLog(r.runs, gps.start)], trails: had ? add(old.trails, r.trails) : r.trails, lifts: had ? add(old.lifts || {}, r.lifts) : r.lifts}, true);
 }
 function gpsClear(keep){ if(keep) ls.set(K.last, JSON.stringify(gps.pts)); watchOff(); gps = null; res = null; ls.del(K.gps); render(); }
-function importGpx(txt){
-  const x = new DOMParser().parseFromString(txt, "text/xml"), T = [...x.getElementsByTagNameNS("*", "trkpt")].map(p => { const m = p.getElementsByTagNameNS("*", "time")[0]; return [m ? Date.parse(m.textContent) : NaN, +p.getAttribute("lat"), +p.getAttribute("lon")]; }).filter(p => p.every(isFinite)).sort((a, b) => a[0] - b[0]);
-  if(!T.length) return "Aucun tracé daté dans ce fichier.";
+let impMsg = "";
+const impCard = () => `<div class="card"><h2>Importer un fichier GPX</h2><p>Tu enregistres déjà avec une montre ou une autre app ? Importe la trace : l’analyse est la même, et ton téléphone peut rester verrouillé.</p>${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}<button class="btn ghost wide" data-gps="import">Choisir un fichier GPX</button><input type="file" id="gpxFile" hidden></div>`;
+// GPX (trkpt, rtept, wpt), TCX (Trackpoint) ou KML (gx:Track)
+function importGpx(txt, name){
+  const x = new DOMParser().parseFromString(String(txt).replace(/^[\uFEFF\s]+/, ""), "text/xml"), all = (n, t) => [...n.getElementsByTagNameNS("*", t)], one = (n, t) => { const m = all(n, t)[0]; return m ? m.textContent.trim() : ""; };
+  const root = x.documentElement ? x.documentElement.localName.toLowerCase() : "", bad = `Fichier reçu : ${name || "sans nom"} (${Math.max(1, Math.round(txt.length / 1024))} ko). `;
+  let P = all(x, "trkpt"); if(!P.length) P = all(x, "rtept"); if(!P.length) P = all(x, "wpt");
+  let T = P.map(p => [Date.parse(one(p, "time")), +p.getAttribute("lat"), +p.getAttribute("lon")]);
+  if(!T.length) T = all(x, "Trackpoint").filter(p => one(p, "LatitudeDegrees")).map(p => [Date.parse(one(p, "Time")), +one(p, "LatitudeDegrees"), +one(p, "LongitudeDegrees")]);
+  if(!T.length) all(x, "Track").forEach(k => { const w = all(k, "when"), c = all(k, "coord"); w.forEach((m, i) => { if(c[i]){ const [o, l] = c[i].textContent.trim().split(/\s+/); T.push([Date.parse(m.textContent), +l, +o]); } }); });
+  if(!T.length) return bad + (root === "gpx" || root === "kml" || root === "trainingcenterdatabase" ? "Il ne contient aucune position." : "Ce n’est pas un fichier GPX lisible. S’il finit par .zip ou .fit, exporte-le plutôt en GPX.");
+  const n0 = T.length; T = T.filter(p => p.every(isFinite)).sort((p, q) => p[0] - q[0]);
+  if(!T.length) return bad + `Ses ${n0} positions n’ont pas d’heure, donc impossible de compter les descentes. Exporte l’activité enregistrée, pas l’itinéraire.`;
   const pts = []; T.forEach(([t, a, o]) => { const s = Math.round((t - T[0][0]) / 1000); if(!pts.length || s - pts[pts.length-1][0] >= 2) pts.push([s, +a.toFixed(5), +o.toFixed(5)]); });
-  const r = analyse(pts); if(!r.n) return "Ce tracé n’est pas au Relais.";
-  gps = {start: T[0][0], on: false, gpx: true, pts}; res = r; saveGps(true); render(); return null;
+  const r = analyse(pts); if(!r.n) return bad + `Aucune de ses ${T.length} positions n’est au Relais (première : ${T[0][1].toFixed(3)}, ${T[0][2].toFixed(3)}).`;
+  impMsg = ""; gps = {start: T[0][0], on: false, gpx: true, pts}; res = r; saveGps(true); render(); window.scrollTo(0, 0); return null;
 }
 function renderPocket(){ if($("pocket").hidden || !res) return; $("pkRuns").textContent = res.runs.length; $("pkInfo").textContent = `${nf(res.vert)} m · ${new Date().toLocaleTimeString("fr-CA", {hour:"2-digit", minute:"2-digit"})} · ${gpsMsg}`; }
 // Sortie du mode poche : glisser le bouton jusqu’au bout (un appui dans la poche ne suffit pas)
@@ -1195,7 +1206,10 @@ $("app").addEventListener("change", async e => {
   if(e.target.id === "lgFrom" || e.target.id === "lgTo"){ logF = V("lgFrom"); logT = V("lgTo"); renderLog(); }
   if(e.target.id === "seaSel"){ season = e.target.value; render(); }
   if(e.target.id === "capH") $("capN").textContent = Math.floor(+e.target.value * 60 / cycleMin().m);
-  if(e.target.id === "gpxFile" && e.target.files[0]){ const m = importGpx(await e.target.files[0].text()); if(m) toast(m); }
+  if(e.target.id === "gpxFile" && e.target.files[0]){ const f = e.target.files[0]; e.target.value = "";
+    if(gps && gps.pts.length && !confirm("Remplacer la journée affichée par ce fichier ? Si elle n’est pas enregistrée, elle sera perdue.")) return;
+    let m; try{ m = importGpx(await f.text(), f.name); }catch(x){ m = "Impossible de lire ce fichier : " + x.message; }
+    if(m){ impMsg = m; renderGps(); const k = $("impMsg"); if(k) k.scrollIntoView({block: "center"}); } }
 });
 $("sheet").addEventListener("click", e => {
   if(e.target.id === "sheet" && !onSave || e.target.closest("[data-close]")) return closeSheet();
