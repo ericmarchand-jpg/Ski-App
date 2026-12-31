@@ -117,6 +117,7 @@ tr.no td{color:var(--muted)}
 #tip{position:fixed;z-index:200;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--board);border-radius:12px;padding:10px 14px;font-size:1.1rem;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;max-width:calc(100vw - 16px)}#tip small{display:block;opacity:.75;font-size:.8rem}#tip .lv{box-shadow:0 0 0 2px var(--board)}#tip .l3,#tip .l4{background:var(--board);color:var(--ink);box-shadow:none}
 #trMine{margin-top:8px}.mini{display:flex;align-items:center;gap:4px}.mini b{min-width:28px;text-align:center;font-size:1.15rem}.mini button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--blue);background:none;color:var(--blue);font-size:1.3rem;font-weight:700;cursor:pointer}
 .chk.only{margin:10px 0 4px;padding:4px 0;cursor:pointer}.chk.only small{display:block;font-weight:400;color:var(--muted);font-size:.85rem}.page>.chk.only{column-span:all}
+.verlist{margin:4px 0 12px;padding-left:20px}.verlist li{margin:4px 0;line-height:1.4}.verold{border-top:1px solid var(--line);padding-top:4px}
 /* repliable */
 .fold{margin-top:8px}.card>.fold:first-child{margin-top:0}
 .fold summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--blue)}
@@ -238,8 +239,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-30.11", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-30.12", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-30.12", ["Nouveautés : la dernière version d’abord, les autres sous « Versions précédentes »."]],
   ["2026-12-30.11", ["Carte et liste : option « Ouvertes seulement »."]],
   ["2026-12-30.10", ["Ajout d’équipement par lien : tout s’ajoute d’un coup, après vérification."]],
   ["2026-12-30.9", ["Onglet Saison simplifié : l’essentiel d’abord, le reste replié.", "Ajouter une journée : touche les pistes faites, chacune a son − et son +.", "Descentes et durée : des boutons, sans clavier.", "Garde le doigt sur un numéro de piste pour voir son nom, ou choisis « Noms »."]],
@@ -1009,7 +1011,8 @@ function adminSheet(){
   $("admOut").onclick = logout;
 }
 function versionSheet(){
-  sheet("Nouveautés", `<p class="muted" id="verState">Vérification…</p>${CHANGELOG.map(([v, a]) => `<b>${v}</b><ul style="margin:2px 0 10px;padding-left:20px">${a.map(x => `<li>${x}</li>`).join("")}</ul>`).join("")}`);
+  const list = a => `<ul class="verlist">${a.map(x => `<li>${x}</li>`).join("")}</ul>`, [cur, ...old] = CHANGELOG;   // la plus récente est en haut de CHANGELOG
+  sheet("Nouveautés", `<p class="muted" id="verState" style="margin-top:0">Vérification…</p><b>Version ${APP_VERSION} (installée)</b>${list(cur[1])}<details class="fold verold"><summary>Versions précédentes</summary><div>${old.map(([v, a]) => `<b class="muted">${v}</b>${list(a)}`).join("")}</div></details>`);
   checkUpdate(true, true).then(r => { if($("verState")) $("verState").textContent = r === "new" ? "Nouvelle version trouvée : mise à jour…" : r === "ok" ? "✓ L’app est à jour." : r === "local" ? "" : "Impossible de vérifier (hors ligne ?)."; });
 }
 // ===================== Log (admin) : affichage et effacement =====================
