@@ -306,8 +306,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2027-01-01.39", NEED_SCRIPT = 3;
+const APP_VERSION = "2027-01-01.40", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2027-01-01.40", ["La durée compte seulement le temps de ski : les arrêts de plus de 15 minutes (dîner, retour à la maison) sont enlevés.", "Une arrivée en auto avec le GPS allumé n’est plus comptée comme une descente."]],
   ["2027-01-01.39", ["La journée s’inscrit toute seule au calendrier dès que le GPS te voit à la station. Les descentes s’ajoutent ensuite.", "Tes corrections à la main restent, même si le GPS ajoute d’autres descentes. Une journée effacée ne revient pas."]],
   ["2027-01-01.38", ["Le calendrier pour choisir une date est maintenant en français, partout dans l’app."]],
   ["2027-01-01.37", ["Dans l’aperçu seulement, pour l’instant :", "Plusieurs stations : Le Relais, Stoneham et Vallée du Parc. Le choix est en haut du premier onglet, et les autres onglets suivent.", "Stoneham et Vallée du Parc ont les mêmes cartes que Le Relais : pistes ouvertes de jour et de soir, neige, horaire, événements, carte interactive et carte officielle.", "Stoneham : pistes et remontées reconnues par GPS.", "Mes visites : le calendrier montre toutes tes stations. La passe compte seulement Le Relais."]],
@@ -744,8 +745,13 @@ function analyse(pts){
   if(dir < 0) downs.push([hi, lo]);
   if(dir > 0 && P[hi].s - P[upFrom].s >= H) ups.push([upFrom, hi]);
   out.up = dir > 0;
-  const rides = [];
+  const rides = [], cars = [];
   for(const [a, b] of ups){   // quelle remontée ?
+    // Une remontée avance à 5 m/s au plus. Plus vite, en montant : c’est une auto
+    const sp = []; for(let i = a + 1; i <= b; i++){ const dt = P[i].t - P[i-1].t; if(dt > 0 && dt <= 30) sp.push(Math.hypot(P[i].x - P[i-1].x, P[i].y - P[i-1].y) / dt); }
+    if(sp.length && sp.sort((x, y) => x - y)[sp.length >> 1] > 7.5){ cars.push(b); continue; }
+    // GPS arrêté plus de 30 min pendant la « montée » : on est revenu autrement (auto), ou il a été reparti en haut
+    { let big = 0; for(let i = a + 1; i <= b; i++) if(P[i].t - P[i-1].t > 1800 && P[i].s - P[i-1].s > 15) big = 1; if(big) continue; }
     const v = {};
     for(let i = a; i <= b; i++) GEO.forEach((g, gi) => { if(g.lift && P[i].by[gi] < 45) v[g.id] = (v[g.id] || 0) + 1 / (P[i].by[gi] + 8); });
     const k = Object.keys(v).sort((x, y) => v[y] - v[x])[0]; if(k) out.lifts[k] = (out.lifts[k] || 0) + 1;
@@ -778,7 +784,8 @@ function analyse(pts){
     const up = rides.filter(q => q.b <= a + 1).pop(), prev = out.runs[out.runs.length - 1];
     if(up && (!prev || up.t0 >= prev.t1)){ r.l = up.k; r.m = up.t1 - up.t0; if(prev && up.t0 - prev.t1 < 5400) r.w = Math.max(0, up.t0 - prev.t1); }
     // Auto, marche vers le stationnement : sans remontée avant, et sans partir du haut d’une remontée, ce n’est pas une descente
-    if(!r.l && !TOPS.some(q => Math.hypot(q.x - P[a].x, q.y - P[a].y) < 90)){ tr.forEach(k => { if(!--out.trails[k]) delete out.trails[k]; }); continue; }
+    const byCar = cars.some(q => q <= a + 1 && !rides.some(k => k.b > q && k.b <= a + 1));   // arrivée en auto, aucune remontée depuis
+    if(byCar || (!r.l && !TOPS.some(q => Math.hypot(q.x - P[a].x, q.y - P[a].y) < 90))){ tr.forEach(k => { if(!--out.trails[k]) delete out.trails[k]; }); continue; }
     out.runs.push(r);
     out.vert += top - zb; out.km += dist / 1000;
   }
@@ -786,6 +793,10 @@ function analyse(pts){
   out.vert = Math.round(out.vert); out.km = Math.round(out.km * 10) / 10; out.vmax = Math.round(out.vmax); // Durée : du départ de la première remontée à la fin de la dernière descente, pas le temps au stationnement
   const R = out.runs, first = R.length ? rides.find(q => q.k && q.t0 <= R[0].t0) : null;
   out.mins = R.length ? Math.round((R[R.length-1].t1 - Math.min(R[0].t0, first ? first.t0 : 1e9)) / 60) : 0;
+  // Temps de ski : les arrêts de plus de 15 min (dîner, retour à la maison) ne comptent pas
+  out.span = out.mins; out.pause = 0;
+  for(let i = 1; i < R.length; i++){ const u = rides.filter(q => q.t0 >= R[i-1].t1 && q.b && q.t1 <= R[i].t0 + 60).shift(), gap = (u ? u.t0 : R[i].t0) - R[i-1].t1; if(gap > 900) out.pause += gap / 60; }
+  out.pause = Math.round(out.pause); out.mins -= out.pause;
   return out;
 }
 // ===================== Conditions et météo =====================
@@ -1129,7 +1140,7 @@ function arrived(T){   // au moins 3 minutes près de la station
   return false;
 }
 const cnt = (log, f) => log.reduce((o, x) => { String(x[f] || "").split("+").filter(Boolean).forEach(k => { o[k] = (o[k] || 0) + 1; }); return o; }, {});
-const logSpan = L => { if(!L.length) return 0; const m = x => +x.h.slice(0, 2) * 60 + +x.h.slice(3) , e = L[L.length-1]; return Math.round(m(e) + e.s / 60 - m(L[0]) + (L[0].m || 0) / 60); };
+const logSpan = (L, all) => { if(!L.length) return 0; const m = x => +x.h.slice(0, 2) * 60 + +x.h.slice(3), e = L[L.length-1]; let t = m(e) + e.s / 60 - m(L[0]) + (L[0].m || 0) / 60; if(!all) for(let i = 1; i < L.length; i++){ const gap = m(L[i]) - (L[i].m || 0) / 60 - m(L[i-1]) - L[i-1].s / 60; if(gap > 15) t -= gap; } return Math.round(t); };   // sans les longues pauses
 const whenOf = (T, mins) => { const a = new Date(T.start), sh = a.getHours() + a.getMinutes() / 60; return sh >= 15.5 ? "soir" : sh + mins / 60 >= 18 ? "mixte" : "jour"; };
 function mergeGps(old, r, log, T){
   const L0 = old.log || [], S = (L, k) => L.reduce((t, x) => t + (+x[k] || 0), 0), same = (x, y, e) => [...new Set([...Object.keys(x), ...Object.keys(y)])].every(k => Math.abs((x[k] || 0) - (y[k] || 0)) <= e);
@@ -1158,7 +1169,7 @@ function autoSave(){
   // Un autre appareil a pu corriger la journée : on relit la feuille avant d’écrire
   if(Date.now() - +(ls.get(K.dataAt) || 0) > 90000){ if(!waitSync){ waitSync = true; Promise.resolve(sync()).then(() => { waitSync = false; if(Date.now() - +(ls.get(K.dataAt) || 0) <= 90000) autoSave(); }, () => { waitSync = false; }); } return; }
   todo.forEach(({d, T, r, n, old}) => {
-    const log = toLog(r.runs, T.start), L0 = old.log || [], guess = whenOf(T, r.mins), was = whenOf(T, L0.length ? logSpan(L0) : 0);
+    const log = toLog(r.runs, T.start), L0 = old.log || [], guess = whenOf(T, r.span), was = whenOf(T, L0.length ? logSpan(L0, true) : 0);
     const f = n ? mergeGps(old, r, log, T) : {runs: null, vert: null, km: null, vmax: null, mins: null, trails: {}, lifts: {}};
     const op = {type: "eventSave", id: old.id || GPSID(d), date: d, title: old.title || "", place: old.place || STN.name, note: old.note || "", ski: old.ski || "", done: true, when: old.done && old.when && old.when !== was ? old.when : guess, ...f, log};
     if(!send(op, n ? `Journée enregistrée par GPSLogger : ${d} · ${pl(n, "descente")}` : `Arrivée ${STN.at} notée par GPSLogger : ${d}`) && n){ seen[d] = n; ls.set("ski-auto", JSON.stringify(seen)); ls.set(K.last, JSON.stringify(T.rel)); ls.set("ski-last-day", d); skDay = null; }
@@ -1209,7 +1220,7 @@ const stat = (v, u, l) => `<div class="num"><b>${v}${u ? `<small> ${u}</small>` 
 // log = descentes ; mins = durée totale ; days = nombre de journées (saison)
 function statCards(log, mins, days, pts){
   const n = log.length, S = f => log.reduce((a, x) => a + (+f(x) || 0), 0), down = S(x => x.s), up = S(x => x.m), dist = S(x => x.d), vert = S(x => x.z), wait = S(x => x.w <= PAUSE ? x.w : 0), tot = Math.max(mins * 60, down + up + wait), rest = tot - down - up - wait, top = log.reduce((a, x) => x.v > (a ? a.v : 0) ? x : a, null);
-  let H = `<div class="card"><div class="nums big">${stat(n, "", n >= 2 ? "descentes" : "descente")}${stat(hm(mins), "", "durée")}${stat(nf(vert), "m", "dénivelé")}${stat(top ? top.v : 0, "km/h", "vitesse max")}${stat(kmh(dist, down), "km/h", "vitesse moy.")}${days ? stat(days, "", days >= 2 ? "journées" : "journée") + stat(nf(dist / 1000, 1), "km", "en descente") + stat(nf(n / days, 1), "", "descentes / jour") + stat(nf(vert / days), "m", "dénivelé / jour") : stat(nf(dist / 1000, 1), "km", "en descente")}</div></div>`;
+  let H = `<div class="card"><div class="nums big">${stat(n, "", n >= 2 ? "descentes" : "descente")}${stat(hm(mins), "", "de ski")}${stat(nf(vert), "m", "dénivelé")}${stat(top ? top.v : 0, "km/h", "vitesse max")}${stat(kmh(dist, down), "km/h", "vitesse moy.")}${days ? stat(days, "", days >= 2 ? "journées" : "journée") + stat(nf(dist / 1000, 1), "km", "en descente") + stat(nf(n / days, 1), "", "descentes / jour") + stat(nf(vert / days), "m", "dénivelé / jour") : stat(nf(dist / 1000, 1), "km", "en descente")}</div></div>`;
   if(!n) return H;
   const part = [["Descente", down, "var(--blue)"], ["Remontée", up, "var(--red)"], ["Attente", wait, "var(--sun)"], ["Pauses et autre", rest, "var(--line)"]].filter(x => x[1] >= 30);
   const time = `<div class="tbar" role="img" aria-label="${part.map(x => x[0] + " " + Math.round(x[1] / tot * 100) + " %").join(", ")}">${part.map(x => `<i style="flex:${x[1]};background:${x[2]}"></i>`).join("")}</div>${part.map(x => `<div class="tl"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${hm(x[1] / 60)}</b><small>${Math.round(x[1] / tot * 100)} %</small></div>`).join("")}`;
@@ -1299,7 +1310,7 @@ function logSum(log){
 function gpsSave(){
   const t = iso(new Date(gps.start)), old = evList().find(e => e.date === t && isHere(e)) || {}, r = res, had = old.trails && Object.keys(old.trails).length && old.mins;
   const add = (a, b) => { const o = {...a}; Object.entries(b).forEach(([k, n]) => { o[k] = (o[k] || 0) + n; }); return o; };
-  const h0 = new Date(gps.start), sh = h0.getHours() + h0.getMinutes() / 60, eh = sh + r.mins / 60, when = sh >= 15.5 ? "soir" : eh >= 18 ? "mixte" : "jour";
+  const h0 = new Date(gps.start), sh = h0.getHours() + h0.getMinutes() / 60, eh = sh + r.span / 60, when = sh >= 15.5 ? "soir" : eh >= 18 ? "mixte" : "jour";
   dayForm({...old, id: old.id, date: t, done: true, when: old.when && old.done && old.when !== when ? "mixte" : when, runs: (had ? +old.runs || 0 : 0) + r.runs.length, vert: (had ? +old.vert || 0 : 0) + r.vert, km: Math.round(((had ? +old.km || 0 : 0) + r.km) * 10) / 10,
     vmax: Math.max(had ? +old.vmax || 0 : 0, r.vmax), mins: (had ? +old.mins || 0 : 0) + r.mins, log: [...(had ? old.log || [] : []), ...toLog(r.runs, gps.start)], trails: had ? add(old.trails, r.trails) : r.trails, lifts: had ? add(old.lifts || {}, r.lifts) : r.lifts}, true);
 }
@@ -1354,7 +1365,7 @@ function dayView_(e){
   let H = `<p class="muted" style="margin:0 0 4px">${[e.title, isRelais(e) ? "Le Relais" : e.place, e.when === "soir" ? "Soir" : e.when === "mixte" ? "Jour et soir" : "Jour"].filter(Boolean).map(esc).join(" · ")}</p>`;
   if(log.length) H += statCards(log, +e.mins || 0, 0, ls.get("ski-last-day") === e.date ? ls.json(K.last) : null);
   else {
-    const N = [e.runs ? stat(nf(e.runs), "", e.runs >= 2 ? "descentes" : "descente") : "", e.mins ? stat(hm(e.mins), "", "durée") : "", e.vert ? stat(nf(e.vert), "m", "dénivelé") : "", e.km ? stat(nf(e.km, 1), "km", "en descente") : "", e.vmax ? stat(e.vmax, "km/h", "vitesse max") : ""].join("");
+    const N = [e.runs ? stat(nf(e.runs), "", e.runs >= 2 ? "descentes" : "descente") : "", e.mins ? stat(hm(e.mins), "", "de ski") : "", e.vert ? stat(nf(e.vert), "m", "dénivelé") : "", e.km ? stat(nf(e.km, 1), "km", "en descente") : "", e.vmax ? stat(e.vmax, "km/h", "vitesse max") : ""].join("");
     H += `<div class="card">${N ? `<div class="nums big">${N}</div>` : `<p class="empty">${e.date === todayStr() && trkLive() ? "Journée inscrite par le GPS. Les descentes s’ajouteront toutes seules." : "Visite notée. Le nombre de descentes et les pistes ne sont pas connus."}</p>`}</div>`;
     const list = (t, L, ico, nm) => L.length ? `<div class="card"><h2>${t}</h2>${L.map(([k, n]) => `<div class="sk"><span class="icos">${ico(k)}</span><div class="nm"><b>${nm(k)}</b></div><b class="x">×${n}</b></div>`).join("")}</div>` : "";
     H += list("Pistes skiées", tr, k => lvl(TR[k]), k => TR[k].name) + list("Remontées utilisées", li, k => `<span class="lv lift">${k}</span>`, k => LI[k].name);
