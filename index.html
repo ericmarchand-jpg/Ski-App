@@ -197,6 +197,9 @@ a{color:var(--blue)}
 
 .card.next{background:#ffe27a;border-color:#e0b400;color:#2a1f00}.card.next .muted{color:#5c4700}.card.next .btn{background:transparent;border-color:#5c4700;box-shadow:inset 0 0 0 1.5px #5c4700;color:#2a1f00}
 [data-theme=dark] .card.next{background:#e8c85c;border-color:#e8c85c}
+.surf{background:var(--blue);color:var(--on);border-radius:10px;padding:12px 14px;margin:12px 0}.surf span{display:block;font-size:.85rem;opacity:.9}.surf b{display:block;font-size:1.35rem;line-height:1.25}
+.hrs{margin:2px 0 8px}.hrs>b{display:block;font-size:1.7rem;line-height:1.2}.spec{text-align:left;font-size:.95rem;border-left:5px solid var(--sun)}.spec.closed{background:var(--redbg);color:var(--red);border-left-color:var(--red)}
+.wd{border-top:1px solid var(--line);padding-top:12px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -245,8 +248,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.6", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.9", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.9", ["Météo au sommet : la journée seulement, sans le détail par heure."]],
+  ["2026-12-31.7", ["Le Relais : la plage horaire est en gros, et un avertissement annonce les jours fermés ou écourtés des 7 prochains jours.", "Le Relais : l’état de la neige sur les pistes ressort en premier, et la neige tombée est en petit.", "Après la fermeture, l’accueil montre les pistes de jour au lieu de zéro.", "Brancher la feuille : on peut coller le lien complet de l’app."]],
   ["2026-12-31.6", ["Le Relais : la fenêtre du prochain événement est en jaune."]],
   ["2026-12-31.5", ["Pistes : choix Jour ou Soir, au lieu de suivre seulement l’heure.", "Si rien n’est ouvert, l’app le dit au lieu de montrer une carte vide."]],
   ["2026-12-31.4", ["Importer un GPX : corrigé, le fichier choisi était perdu au retour dans l’app et rien ne se passait."]],
@@ -266,12 +271,15 @@ const CHANGELOG = [
   ["2026-12-30.3", ["Première version en ligne."]],
 ];
 // ===================== Outils =====================
+// Démo (demo.html) : mêmes données au départ, mais rien n’est envoyé à la feuille et tout est rangé à part sur l’appareil.
+const DEMO = /\/demo\.html$/.test(location.pathname), P_ = DEMO ? "demo-" : "";
 const ls = {
-  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
-  set(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } },
-  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
-  json(k){ try{ return JSON.parse(localStorage.getItem(k) || "null"); }catch(e){ return null; } }
+  get(k){ try{ return localStorage.getItem(P_ + k); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(P_ + k, v); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(P_ + k); }catch(e){} },
+  json(k){ try{ return JSON.parse(ls.get(k) || "null"); }catch(e){ return null; } }
 };
+const liveUrl = () => { try{ return localStorage.getItem("ski-url"); }catch(e){ return null; } };
 const K = {url:"ski-url", code:"ski-admin", data:"ski-data", dataAt:"ski-data-at", theme:"ski-theme", queue:"ski-queue", cond:"ski-cond", wx:"ski-wx", gps:"ski-gps", last:"ski-last-track", events:"ski-events"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -296,8 +304,10 @@ const lvl = t => `<span class="lv l${t.lvl}">${t.id}</span>`;
 // ===================== Branchement à la feuille =====================
 // Le lien ?s=<adresse /exec> branche l’appareil automatiquement, puis est mémorisé.
 const URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+// Accepte aussi le lien complet de l’app (…/Ski-App/?s=…)
+const asExec = t => { t = t.trim(); try{ return new URL(t).searchParams.get("s") || t; }catch(e){ return t; } };
 (function(){ const q = new URLSearchParams(location.search).get("s"); if(q && URL_OK.test(q)) ls.set(K.url, q); })();
-const syncUrl = () => ls.get(K.url), adminCode = () => ls.get(K.code), isAdmin = () => !!adminCode();
+const syncUrl = () => ls.get(K.url) || (DEMO ? liveUrl() : null), adminCode = () => DEMO ? "" : ls.get(K.code), isAdmin = () => DEMO || !!adminCode();
 
 // ===================== Données et synchronisation =====================
 // Horaire publié pour 2026-27 (skirelais.com) : [ouverture, fermeture] en heures. null = pas publié ; [] = fermé.
@@ -399,10 +409,11 @@ rebuild();
 function setBase(d){ base = d; ls.set(K.data, JSON.stringify(d)); ls.set(K.dataAt, String(Date.now())); rebuild(); }
 function send(op, desc){
   const err = applyOp(clone(D), op, isAdmin()); if(err) return err;
-  queue.push({op, desc}); ls.set(K.queue, JSON.stringify(queue)); rebuild(); render(); sync();
+  queue.push({op, desc, at: new Date().toISOString()}); ls.set(K.queue, JSON.stringify(queue)); rebuild(); render(); sync();
   return null;
 }
 async function call(body){
+  if(DEMO && body) return {ok:false, error:"Démo : rien n’est envoyé."};
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
   try{ const r = await fetch(syncUrl() + (body ? "" : "?action=get&t=" + Date.now()), body ? {method:"POST", body:JSON.stringify(body), signal:ctl.signal} : {signal:ctl.signal}); return await r.json(); }
   finally{ clearTimeout(t); }
@@ -415,7 +426,7 @@ async function sync(){
     oldScript = !(j.v >= NEED_SCRIPT); scriptV = j.v || 0; srvErr = j.ok ? "" : j.error || "Erreur du script.";
     if(j.ok) setBase(j.data);
     needLogin = !!queue.length && !isAdmin();
-    while(queue.length && !oldScript && !srvErr && !needLogin){
+    while(!DEMO && queue.length && !oldScript && !srvErr && !needLogin){
       const q = queue[0]; j = await call({op:q.op, desc:q.desc, who:"Eric", code:adminCode() || ""});
       if(j.needAdmin){ ls.del(K.code); needLogin = true; break; }   // code changé dans le script : on garde la file
       if(!j.ok && !j.data){ srvErr = j.error || "Erreur du script."; break; }   // rien n’a été écrit : on garde la file
@@ -428,7 +439,7 @@ async function sync(){
 let toastT = 0;
 function toast(t){ const el = $("syncState"); el.textContent = t; el.style.color = "var(--red)"; clearTimeout(toastT); toastT = setTimeout(() => { el.style.color = ""; renderSync(); }, 5000); }
 function renderSync(){
-  const off = offline || !navigator.onLine, at = +(ls.get(K.dataAt) || 0), n = queue.length, bar = $("offBar");
+  const off = offline || !navigator.onLine, at = +(ls.get(K.dataAt) || 0), n = DEMO ? 0 : queue.length, bar = $("offBar");
   const wait = n ? ` · ${pl(n, "changement")} à envoyer` : "";
   const msg = oldScript && !off ? "Le script Google n’est pas à jour : colle le nouveau ski-Code.gs et déploie une nouvelle version." + (n ? " Tes changements sont gardés ici en attendant." : "")
     : needLogin && !off ? "Connecte-toi comme admin pour envoyer " + pl(n, "changement") + " en attente." : srvErr && !off ? srvErr : off ? "Hors ligne" + (at ? " · données du " + new Date(at).toLocaleString("fr-CA", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"}) : "") + wait : "";
@@ -602,6 +613,19 @@ const wxi = (c, day) => c <= 2 && day === 0 ? "🌙" : WX(c)[0];
 const hours = relaisHours;
 const fh = h => `${Math.floor(h)} h${h % 1 ? " 30" : ""}`;
 const nowH = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+// Horaire spécial dans les 7 prochains jours : fermé, ou fermeture plus tôt que d’habitude ce jour-là
+const FETES = {"12-24":"Veille de Noël","12-25":"Noël","12-31":"Veille du jour de l’An","01-01":"Jour de l’An"};
+function specialHours(t){
+  const L = [];
+  for(let i = 0; i < 8; i++){
+    const s = addDays(t, i), h = hours(s), w = toDate(s).getDay(), usual = w === 0 ? 19 : w <= 2 ? 16.5 : 21;
+    if(!h || (h.length && h[1] >= usual) || s < "2026-12-19") continue;
+    if(!i && h.length && nowH() >= h[1]) continue;
+    const day = i === 0 ? "Aujourd’hui" : i === 1 ? "Demain" : JOURS[w] + " " + toDate(s).getDate() + " " + MOIS[toDate(s).getMonth()];
+    L.push(`<div class="offbar spec${h.length ? "" : " closed"}"><b>${day} : ${h.length ? `ferme plus tôt, à ${fh(h[1])}` : "fermé"}</b>${FETES[s.slice(5)] ? `<br>${FETES[s.slice(5)]}` : ""}${h.length ? ` · habituellement ${fh(usual)}` : ""}</div>`);
+  }
+  return L.join("");
+}
 const isNight = () => nowH() >= 16.5;
 function hoursTxt(s){ const h = hours(s); return !h ? "Horaire à vérifier" : !h.length ? "Fermé" : `${fh(h[0])} à ${fh(h[1])}`; }
 function condDay(){ const m = ((cond && cond.updated) || "").match(/^(\d+)\S*\s+(\S+)\s+(\d{4})/); if(!m) return ""; const k = MOIS.indexOf(m[2].toLowerCase()); return k < 0 ? "" : `${m[3]}-${pad(k + 1)}-${pad(m[1])}`; }
@@ -629,14 +653,14 @@ function renderHome(){
   if(h && !h.length) st = `<span class="pill off">Fermé</span>`;
   if(h && h.length){ const n = nowH(); st = n < h[0] ? `<span class="pill">Ouvre à ${fh(h[0])}</span>` : n < h[1] ? `<span class="pill on">Ouvert</span>` : `<span class="pill off">Fermé pour ce soir</span>`; }
   const c = cond, frac = (a, l) => a ? `<div class="num"><b>${a[0]}<small>/${a[1]}</small></b><span>${l}</span></div>` : "";
-  let H = SEG + `<div class="card"><div class="head"><div><h2>Le Relais aujourd’hui</h2><span class="muted">${hoursTxt(t)} · demain ${hoursTxt(addDays(t, 1)).toLowerCase()}</span></div>${st}</div>`;
+  let H = SEG + `<div class="card"><div class="head"><h2>Le Relais aujourd’hui</h2>${st}</div><div class="hrs"><b>${hoursTxt(t)}</b><span class="muted">Demain : <b>${hoursTxt(addDays(t, 1)).toLowerCase()}</b></span></div>${specialHours(t)}`;
   const shut = c && condAt && closure(c, t, nowH());
   if(shut) H = H.replace('<div class="card">', `<div class="offbar full" style="background:var(--redbg);color:var(--red);font-size:1rem"><b>${esc(shut.what)}</b><br>${esc(shut.why)}</div><div class="card">`);
   if(c){
-    const night = isNight(), a = night ? c.night : c.day, old = condDay() && condDay() !== t;
-    H += `<div class="nums">${frac(a.pistes, night ? "pistes ce soir" : "pistes ouvertes")}${frac(a.remontees, "remontées")}${frac(a.boises, "sous-bois")}
-      <div class="num"><b>${c.snow.h24 ?? "–"}<small> cm</small></b><span>neige 24 h</span></div><div class="num"><b>${c.snow.week ?? "–"}<small> cm</small></b><span>cette semaine</span></div><div class="num"><b>${c.snow.season ?? "–"}<small> cm</small></b><span>cette saison</span></div></div>
-      <p style="margin:12px 0 4px"><b>${esc(c.surface)}</b></p><div class="muted">Publié par Le Relais le ${esc(c.updated)}${old ? ` <span class="pill warn">pas d’aujourd’hui</span>` : ""}</div>`;
+    const night = autoSlot() === 1, a = night ? c.night : c.day, old = condDay() && condDay() !== t;
+    if(c.surface) H += `<div class="surf"><span>État de la neige sur les pistes</span><b>${esc(c.surface)}</b></div>`;
+    H += `<div class="nums">${frac(a.pistes, night ? "pistes ce soir" : isNight() ? "pistes de jour" : "pistes ouvertes")}${frac(a.remontees, "remontées")}${frac(a.boises, "sous-bois")}</div>
+      <div class="muted" style="margin-top:10px">Neige tombée : ${c.snow.h24 ?? "–"} cm en 24 h · ${c.snow.week ?? "–"} cm cette semaine · ${c.snow.season ?? "–"} cm cette saison<br>Publié par Le Relais le ${esc(c.updated)}${old ? ` <span class="pill warn">pas d’aujourd’hui</span>` : ""}</div>`;
     const o = i => TRAILS.filter(x => c.trails[x.id] && c.trails[x.id][i] === 1);
     H += `<div class="row" style="margin-top:12px;gap:5px">${o(night ? 1 : 0).map(x => `<button class="lvb" data-pick="T${x.id}" aria-label="Voir ${x.name} sur la carte">${lvl(x)}</button>`).join("")}</div>`;
   } else if(!condErr) H += `<p class="empty">Chargement des conditions…</p>`;
@@ -644,15 +668,15 @@ function renderHome(){
   H += `<div class="row" style="margin-top:12px"><button class="btn ghost sm grow" data-go="map">Voir la carte</button><button class="btn ghost sm grow" id="reload">Actualiser</button></div></div>`;
   const nx = nextEvents()[0];
   if(nx) H += `<div class="card next"><div class="head" style="margin:0"><div><span class="muted">Prochain événement</span><h3>${esc(nx.title)}</h3><span class="muted">${evWhen(nx)}</span></div><button class="btn ghost sm" data-home="events">Tous</button></div></div>`;
-  H += `<div class="card"><div class="head"><h2>Météo au sommet</h2><span class="muted">429 m</span></div>`;
+  H += `<div class="card"><div class="head"><h2>Météo au sommet</h2><span class="muted">aujourd’hui · 429 m</span></div>`;
   if(wx){
-    const w = wx.current, i0 = Math.max(0, wx.hourly.time.findIndex(x => x > w.time.slice(0, 13)) - 1);
-    const now = iso(new Date()) + "T" + pad(new Date().getHours()), i = Math.max(i0, wx.hourly.time.findIndex(x => x.startsWith(now)));
-    H += `<div class="wnow"><span class="ic" aria-hidden="true">${wxi(w.weather_code, w.is_day)}</span><span class="t">${Math.round(w.temperature_2m)}°</span><div><b>${WX(w.weather_code)[1]}</b><div class="muted">Ressenti ${Math.round(w.apparent_temperature)}° · vent ${Math.round(w.wind_speed_10m)} km/h, rafales ${Math.round(w.wind_gusts_10m)}</div></div></div><div class="scroll">`;
-    for(let k = i; k < Math.min(i + 24, wx.hourly.time.length); k++) H += `<div class="hr">${+wx.hourly.time[k].slice(11, 13)} h<i>${wxi(wx.hourly.weather_code[k], wx.hourly.is_day[k])}</i><b>${Math.round(wx.hourly.temperature_2m[k])}°</b>${wx.hourly.snowfall[k] >= .1 ? nf(wx.hourly.snowfall[k], 1) + " cm" : wx.hourly.precipitation_probability[k] >= 20 ? wx.hourly.precipitation_probability[k] + " %" : ""}</div>`;
-    H += `</div><div style="margin-top:10px">`;
-    wx.daily.time.forEach((s, k) => { const y = wx.daily; if(s < t) return; H += `<div class="day"><b>${s === t ? "Auj." : JOURS[toDate(s).getDay()].slice(0, 3) + " " + toDate(s).getDate()}</b><span>${WX(y.weather_code[k])[0]}</span><span class="muted">${y.snowfall_sum[k] >= .5 ? `<b style="color:var(--blue)">${nf(y.snowfall_sum[k])} cm de neige</b>` : ""}${y.rain_sum[k] >= .5 ? ` ${nf(y.rain_sum[k])} mm de pluie` : ""}${y.wind_gusts_10m_max[k] >= 50 ? ` rafales ${Math.round(y.wind_gusts_10m_max[k])}` : ""}${y.snowfall_sum[k] < .5 && y.rain_sum[k] < .5 && y.wind_gusts_10m_max[k] < 50 ? WX(y.weather_code[k])[1] : ""}</span><span>${Math.round(y.temperature_2m_min[k])}° / <b>${Math.round(y.temperature_2m_max[k])}°</b></span></div>`; });
-    H += `</div><p class="muted" style="margin:8px 0 0">Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${wxErr ? " · " + wxErr : ""}</p>`;
+    const w = wx.current, y = wx.daily, k = y.time.indexOf(t);
+    H += `<div class="wnow"><span class="ic" aria-hidden="true">${wxi(w.weather_code, w.is_day)}</span><span class="t">${Math.round(w.temperature_2m)}°</span><div><b>${WX(w.weather_code)[1]}</b><div class="muted">Ressenti ${Math.round(w.apparent_temperature)}°</div></div></div>`;
+    if(k >= 0){
+      const c = (v, u, l) => `<div class="num"><b>${v}<small>${u}</small></b><span>${l}</span></div>`, rain = y.rain_sum[k] >= .5;
+      H += `<div class="nums wd">${c(Math.round(y.temperature_2m_max[k]), "°", "maximum")}${c(Math.round(y.temperature_2m_min[k]), "°", "minimum")}${c(nf(y.snowfall_sum[k], y.snowfall_sum[k] > 0 && y.snowfall_sum[k] < 1 ? 1 : 0), " cm", "neige prévue")}${c(Math.round(w.wind_speed_10m), " km/h", "vent")}${c(Math.round(y.wind_gusts_10m_max[k]), " km/h", "rafales max")}${rain ? c(nf(y.rain_sum[k]), " mm", "pluie prévue") : ""}</div>`;
+    }
+    H += `<p class="muted" style="margin:10px 0 0">Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${wxErr ? " · " + wxErr : ""}</p>`;
   } else H += `<p class="empty">${wxErr || "Chargement de la météo…"}</p>`;
   $("p-home").innerHTML = H + `</div>`;
 }
@@ -696,7 +720,8 @@ function labels(){
 }
 // Jour ou soir : choix de l’utilisateur, sinon selon l’heure. Après la fermeture, ou sans ski de soirée, on montre le jour.
 let period = null;
-const slot = () => { if(period !== null) return period; const h = hours(todayStr()); return isNight() && !(h && (!h.length || nowH() >= h[1])) ? 1 : 0; };
+const slot = () => period !== null ? period : autoSlot();
+const autoSlot = () => { const h = hours(todayStr()); return isNight() && !(h && (!h.length || nowH() >= h[1])) ? 1 : 0; };
 let onlyOpen = ls.get("ski-only-open") === "1";   // carte et liste : cacher ce qui est fermé
 const shown = g => !onlyOpen || !cond || stateOf(g) === 1;
 const openBox = () => {
@@ -1092,7 +1117,7 @@ function loginSheet(then){
 }
 function logout(){ ls.del(K.code); ls.del("ski-ntfy"); logData = []; closeSheet(); if(tab === "log") tab = "home"; render(); }
 function adminSheet(){
-  const link = location.origin + location.pathname + "?s=" + encodeURIComponent(syncUrl()), on = !D.settings.alertsOff, top = ls.get("ski-ntfy");
+  const link = location.origin + location.pathname.replace(/demo\.html$/, "") + "?s=" + encodeURIComponent(syncUrl()), on = !D.settings.alertsOff, top = ls.get("ski-ntfy");
   sheet("Admin", `<h3>Lien de l’app</h3><p>Pour ton cellulaire, ou quelqu’un à qui tu veux montrer ton agenda. Sans ton code admin, on peut seulement regarder.</p>
     <input id="shareLink" readonly value="${esc(link)}" aria-label="Lien de l’app"><button class="btn wide" id="copyLink">Copier le lien</button>
     <div class="qr"><b>Ou scanne ce code QR</b><div style="margin-top:8px">${qrSvg(link)}</div></div>
@@ -1102,7 +1127,7 @@ function adminSheet(){
     <div class="pan" style="margin-top:14px"><button class="btn danger wide" id="admOut" style="margin-top:0">Quitter le mode administrateur sur cet appareil</button></div>`);
   const err = (t, ok) => { $("setErr").textContent = t; $("setErr").style.color = ok ? "var(--good)" : ""; };
   $("copyLink").onclick = async () => { const i = $("shareLink"); try{ await navigator.clipboard.writeText(i.value); }catch(e){ i.select(); try{ document.execCommand("copy"); }catch(x){} } $("copyLink").textContent = "✓ Lien copié"; };
-  $("sUrlOk").onclick = () => { const u = V("sUrl").trim(); if(!URL_OK.test(u)) return err("L’adresse doit commencer par https://script.google.com/macros/s/ et finir par /exec."); ls.set(K.url, u); condAt = evAt = 0; closeSheet(); start(); };
+  $("sUrlOk").onclick = () => { const u = asExec(V("sUrl")); if(!URL_OK.test(u)) return err("L’adresse doit commencer par https://script.google.com/macros/s/ et finir par /exec."); ls.set(K.url, u); condAt = evAt = 0; closeSheet(); start(); };
   $("alTog").onclick = () => { const m = send({type:"setSave", alerts: !on}, on ? "Alertes de fermeture désactivées" : "Alertes de fermeture activées"); if(m) err(m); else adminSheet(); };
   $("alTest").onclick = async () => { err("Envoi…", true); try{ const j = await call({action:"testAlert", code:adminCode()}); err(j.ok ? "Essai envoyé : regarde tes courriels (et indésirables) et ntfy." : j.error || "Erreur.", j.ok); }catch(e){ err("Pas de connexion."); } };
   $("admOut").onclick = logout;
@@ -1110,13 +1135,16 @@ function adminSheet(){
 function versionSheet(){
   const list = a => `<ul class="verlist">${a.map(x => `<li>${x}</li>`).join("")}</ul>`, [cur, ...old] = CHANGELOG;   // la plus récente est en haut de CHANGELOG
   sheet("Nouveautés", `<p class="muted" id="verState" style="margin-top:0">Vérification…</p><b>Version ${APP_VERSION} (installée)</b>${list(cur[1])}<details class="fold verold"><summary>Versions précédentes</summary><div>${old.map(([v, a]) => `<b class="muted">${v}</b>${list(a)}`).join("")}</div></details>`);
+  if(DEMO){ const b = document.createElement("button"); b.className = "btn ghost wide"; b.id = "demoReset"; b.style.marginBottom = "14px"; b.textContent = "Effacer mes essais"; b.onclick = () => { if(!confirm("Effacer les essais de la démo et repartir des vraies données ?")) return; queue = []; gps = null; [K.queue, K.gps, K.last, K.data].forEach(ls.del); location.reload(); }; $("verState").after(b); }
   checkUpdate(true, true).then(r => { if($("verState")) $("verState").textContent = r === "new" ? "Nouvelle version trouvée : mise à jour…" : r === "ok" ? "✓ L’app est à jour." : r === "local" ? "" : "Impossible de vérifier (hors ligne ?)."; });
 }
 // ===================== Log (admin) : affichage et effacement =====================
 let logData = [], logMode = null, logSel = new Set(), logMsg = "", logF = "", logT = "", logAt = 0;
 const logKey = r => [r.date, r.who, r.desc].join("\u0001"), rangeN = () => { const [a, b] = logF <= logT ? [logF, logT] : [logT, logF]; return logData.filter(r => { const d = iso(new Date(r.date)); return d >= a && d <= b; }).length; };
 async function loadLog(){
-  logAt = Date.now(); if(!logData.length) logMsg = "Chargement…"; renderLog();
+  logAt = Date.now();
+  if(DEMO){ logData = queue.map(q => ({date: q.at, who: "Démo", desc: q.desc || ""})).reverse(); logMsg = ""; return renderLog(); }
+  if(!logData.length) logMsg = "Chargement…"; renderLog();
   try{ const j = await (await fetch(syncUrl() + "?action=log&code=" + encodeURIComponent(adminCode() || "") + "&t=" + Date.now())).json(); if(j.ok){ logData = j.log || []; if(logMsg === "Chargement…") logMsg = ""; const k = new Set(logData.map(logKey)); logSel.forEach(x => { if(!k.has(x)) logSel.delete(x); }); } else logMsg = j.error || "Impossible de lire le journal."; }
   catch(e){ logMsg = "Pas de connexion. Réessaie plus tard."; }
   renderLog();
@@ -1236,7 +1264,7 @@ $("sheet").addEventListener("click", e => { const a = document.activeElement; if
 $("admBtn").addEventListener("click", () => isAdmin() ? adminSheet() : loginSheet());
 $("quickOut").addEventListener("click", logout);
 $("verBtn").textContent = "Version " + APP_VERSION; $("verBtn").addEventListener("click", versionSheet);
-$("setupSave").addEventListener("click", () => { const u = V("setupUrl").trim(); if(!URL_OK.test(u)){ $("setupErr").textContent = "L’adresse doit commencer par https://script.google.com/macros/s/ et finir par /exec."; return; } ls.set(K.url, u); start(); });
+$("setupSave").addEventListener("click", () => { const u = asExec(V("setupUrl")); if(!URL_OK.test(u)){ $("setupErr").textContent = "L’adresse doit commencer par https://script.google.com/macros/s/ et finir par /exec."; return; } ls.set(K.url, u); start(); });
 
 // ===================== Mise à jour automatique =====================
 let updChecking = false, updLast = 0;
@@ -1347,8 +1375,12 @@ window.addEventListener("resize", () => { vb = null; if(tab === "map" && mapView
 window.addEventListener("pagehide", () => saveGps(true));
 document.addEventListener("visibilitychange", () => { if(document.hidden) saveGps(true); else { rewatch(); if($("sheet").hidden) start(); checkUpdate(); } });
 setInterval(() => { if(document.hidden || !$("sheet").hidden) return; if(queue.length || Date.now() - +(ls.get(K.dataAt) || 0) > 120000) sync(); loadCond(); loadWx(); if(tab === "gps" && gps && gps.on) renderGps(); }, 30000);
-if("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => { navigator.serviceWorker.register("ski-sw.js").catch(() => {}); });
+if(!DEMO && "serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => { navigator.serviceWorker.register("ski-sw.js").catch(() => {}); });
 if(gps && gps.on) watchOn();
+if(DEMO){
+  document.title = "Démo Ski"; $("verBtn").textContent += " (démo)";
+  // Se recharge seule dès qu’une nouvelle version est publiée
+  setInterval(() => { if(!document.hidden) checkUpdate(true); }, 8000); }
 start(); importLink(); checkUpdate(true);
 </script>
 </body>
