@@ -292,8 +292,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.28", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.29", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.29", ["Une visite sans chiffres reste simple : on peut ajouter des infos à la main, plus tard ou jamais.", "Le GPS ne remplace jamais une journée entrée à la main qui est plus complète."]],
   ["2026-12-31.28", ["Saison, refait au complet : mes visites et ma passe.", "Toucher une visite montre son bilan, avec les statistiques de Skier. Le formulaire s’ouvre avec Modifier.", "Ma passe : forfait, rentabilité et avantages.", "Les pistes à essayer sont dans Skier › Ma saison."]],
   ["2026-12-31.27", ["Rappel d’arrêter GPSLogger à la fin de la journée, en rouge.", "Skier : bouton Ouvrir GPSLogger toujours offert, même sans la bannière."]],
   ["2026-12-31.24", ["Rappel de partir GPSLogger, les jours où Le Relais est ouvert. Il disparaît dès que la première position arrive."]],
@@ -965,6 +966,7 @@ function autoSave(){
     const r = T.res, n = r.runs.length; if(!n || (d === todayStr() && Date.now() - T.last < 900000)) return;
     const old = evList().find(e => e.date === d && isRelais(e)) || {}, have = (old.log || []).length;
     if(n <= have || n <= (seen[d] || 0)) return;
+    if(!have && (+old.runs || 0) > n) return;   // entrée à la main plus complète que le GPS : on n’y touche pas
     const a = new Date(T.start), sh = a.getHours() + a.getMinutes() / 60, eh = sh + r.mins / 60;
     const op = {type: "eventSave", id: old.id || newId(), date: d, title: old.title || "", place: old.place || "Le Relais", note: old.note || "", ski: old.ski || "", done: true, when: sh >= 15.5 ? "soir" : eh >= 18 ? "mixte" : "jour", runs: n, vert: r.vert, km: r.km, vmax: r.vmax, mins: r.mins, trails: r.trails, lifts: r.lifts, log: toLog(r.runs, T.start)};
     if(!send(op, `Journée enregistrée par GPSLogger : ${d} · ${pl(n, "descente")}`)){ seen[d] = n; ls.set("ski-auto", JSON.stringify(seen)); ls.set(K.last, JSON.stringify(T.rel)); ls.set("ski-last-day", d); skDay = null; }
@@ -1083,7 +1085,7 @@ function renderGps(){
     const last = ls.get("ski-last-day") === e.date && ls.json(K.last);
     H += `<div class="card"><div class="head" style="margin:0"><h2>${fmtDate(e.date)}</h2><span class="pill on">Enregistrée</span></div>${days.length >= 2 ? `<label for="skSel">Voir une autre journée</label><select id="skSel">${days.map(x => `<option value="${x.id}"${x.id === e.id ? " selected" : ""}>${fmtDate(x.date)} · ${pl(x.log.length, "descente")}</option>`).join("")}</select>` : ""}</div>` + statCards(e.log, +e.mins || 0, 0, last || null);
   }
-  H += `<div class="card">${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}${fold("impgpx", "Importer un fichier GPX", `<p>Au besoin, si une journée n’est pas arrivée toute seule.</p><button class="btn ghost wide" data-gps="import">Choisir le fichier GPX</button>`)}</div>`;
+  H += `<div class="card">${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}${fold("impgpx", "Le GPS n’a pas fonctionné ?", `<p>Si GPSLogger a enregistré la journée, mais qu’elle n’est pas arrivée toute seule.</p><button class="btn ghost wide" data-gps="import">Choisir le fichier GPX</button><p style="margin-top:16px">Sinon, entre ce que tu te rappelles. Tout est facultatif.</p><button class="btn ghost wide" data-add="${todayStr()}">Entrer à la main</button>`)}</div>`;
   el.innerHTML = H + demoLive();
 }
 const ms = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 >= 1 ? " " + pad(Math.round(s % 60)) : ""}` : `${Math.round(s)} s`;
@@ -1149,13 +1151,13 @@ function dayView(e){
   if(log.length) H += statCards(log, +e.mins || 0, 0, ls.get("ski-last-day") === e.date ? ls.json(K.last) : null);
   else {
     const N = [e.runs ? stat(nf(e.runs), "", e.runs >= 2 ? "descentes" : "descente") : "", e.mins ? stat(hm(e.mins), "", "durée") : "", e.vert ? stat(nf(e.vert), "m", "dénivelé") : "", e.km ? stat(nf(e.km, 1), "km", "en descente") : "", e.vmax ? stat(e.vmax, "km/h", "vitesse max") : ""].join("");
-    H += `<div class="card">${N ? `<div class="nums big">${N}</div>` : `<p class="empty">Visite notée, sans autre détail.</p>`}</div>`;
+    H += `<div class="card">${N ? `<div class="nums big">${N}</div>` : `<p class="empty">Visite notée. Le nombre de descentes et les pistes ne sont pas connus.</p>`}</div>`;
     const list = (t, L, ico, nm) => L.length ? `<div class="card"><h2>${t}</h2>${L.map(([k, n]) => `<div class="sk"><span class="icos">${ico(k)}</span><div class="nm"><b>${nm(k)}</b></div><b class="x">×${n}</b></div>`).join("")}</div>` : "";
     H += list("Pistes skiées", tr, k => lvl(TR[k]), k => TR[k].name) + list("Remontées utilisées", li, k => `<span class="lv lift">${k}</span>`, k => LI[k].name);
   }
   if(e.note) H += `<div class="card"><h2>Note</h2><p style="white-space:pre-wrap;margin:6px 0 0">${esc(e.note)}</p></div>`;
   if(val) H += `<p class="muted" style="text-align:center">Cette visite aurait coûté ${money(val)} en billet.</p>`;
-  sheet(fmtDate(e.date), `<div class="dv">${H}</div><button class="btn ghost wide" id="dvEdit">Modifier cette journée</button>`);
+  sheet(fmtDate(e.date), `<div class="dv">${H}</div><button class="btn ${log.length || (e.runs && tr.length) ? "ghost " : ""}wide" id="dvEdit">${log.length || (e.runs && tr.length) ? "Modifier cette journée" : "Ajouter des infos"}</button>`);
   $("dvEdit").onclick = () => needAdmin(() => dayForm({id: e.id, ...D.events[e.id]}));
 }
 function renderSeason(){
@@ -1165,7 +1167,7 @@ function renderSeason(){
   const runs = sum(vs, "runs"), days = skiDays(vs);
   if(seaView === "cal"){
     const all = evList(), by = {}, p = season !== "all" && passOf(season), pc = p && passCalc(p); all.forEach(e => { (by[e.date] = by[e.date] || []).push(e); });
-    H += `<div class="card"><div class="nums">${num(days, days >= 2 ? "visites" : "visite")}${num(nf(runs), "descente" + (runs >= 2 ? "s" : ""))}${num(p && days ? money(p.price / days) : "–", "par visite")}</div>${p ? `<button class="pline" data-sea="pass">${passBar(p, pc)}</button>` : ""}</div>`;
+    H += `<div class="card"><div class="nums">${num(days, days >= 2 ? "visites" : "visite")}${num(runs ? nf(runs) : "–", "descente" + (runs >= 2 ? "s" : "") + (vs.some(e => !e.runs) ? " notée" + (runs >= 2 ? "s" : "") : ""))}${num(p && days ? money(p.price / days) : "–", "par visite")}</div>${p ? `<button class="pline" data-sea="pass">${passBar(p, pc)}</button>` : ""}</div>`;
     const st = new Date(calY, calM, 1).getDay(), n = new Date(calY, calM + 1, 0).getDate(); let c = ["D","L","M","M","J","V","S"].map(x => `<div class="h">${x}</div>`).join("") + "<div></div>".repeat(st);
     for(let d = 1; d <= n; d++){ const s = `${calY}-${pad(calM+1)}-${pad(d)}`, e = by[s], dn = e && e.find(isDone); c += `<button class="cd${dn ? " done" : e ? " plan" : ""}${s === t ? " tod" : ""}" data-day="${s}" aria-label="${fmtDate(s)}${dn ? ", skié" : e ? ", prévu" : ""}">${d}${dn && dn.runs ? `<small>${dn.runs}</small>` : ""}</button>`; }
     H += `<div class="card"><div class="head"><button class="btn ghost sm" data-cal="-1" aria-label="Mois précédent">‹</button><h2 style="text-transform:capitalize">${MOIS[calM]} ${calY}</h2><button class="btn ghost sm" data-cal="1" aria-label="Mois suivant">›</button></div><div class="cal">${c}</div><div class="leg"><span><i class="cd done"></i>Skié</span><span><i class="cd plan"></i>Prévu</span><span><i class="cd tod"></i>Aujourd’hui</span></div><p class="muted" style="margin:10px 0 0">Touche une visite pour son bilan, ou une date vide pour l’ajouter.</p></div>`;
