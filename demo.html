@@ -288,8 +288,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.24", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.25", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.25", ["Skier : bouton Ouvrir GPSLogger toujours offert, même sans la bannière."]],
   ["2026-12-31.24", ["Rappel de partir GPSLogger, les jours où Le Relais est ouvert. Il disparaît dès que la première position arrive."]],
   ["2026-12-31.23", ["Une attente de plus de 15 minutes au bas des pistes compte comme une pause.", "Skier, en direct : nombre de positions reçues, et si tu es sur les pistes ou non.", "L’ancien suivi GPS par l’app est enlevé : GPSLogger le remplace.", "Le trajet en auto et le temps au stationnement ne comptent pas."]],
   ["2026-12-31.20", ["Skier : bouton pour télécharger GPSLogger directement, et étapes plus claires."]],
@@ -939,7 +940,7 @@ async function loadTrack(force){
     const j = await (await fetch(u + "&action=track&from=" + trkNext)).json(); trkAt = Date.now();
     if(!j.ok) throw new Error(j.error || "Positions indisponibles.");
     if(j.reset) trk = {};
-    trkNext = j.next; trkErr = ""; addTrack(j.pts); autoSave();
+    trkNext = j.next; trkErr = ""; if(j.pts.length) ls.set("ski-gpsok", "1"); addTrack(j.pts); autoSave();
   }catch(e){ trkErr = navigator.onLine ? e.message : ""; }
   trkBusy = false; if((tab === "gps" || tab === "home") && !touching && $("sheet").hidden) render();
 }
@@ -977,10 +978,10 @@ function startBanner(){
   return `<div class="startb"><div><b>Tu skies aujourd’hui ?</b><span>Pars GPSLogger avant la première remontée : ouvre-le, puis touche <b>START LOGGING</b>.</span></div><div class="row"><a class="btn grow" href="${esc(link || "#")}"${link ? "" : ` data-gps="dhill"`}>Ouvrir GPSLogger</a><button class="btn ghost" data-gps="noski">Pas aujourd’hui</button></div></div>`;
 }
 function autoCard(){
-  if(scriptV && scriptV < 5) return `<div class="card"><h2>GPS automatique</h2><p style="margin-bottom:0">Disponible avec la version 5 du script Google.</p></div>`;
-  if(!liveCode()) return `<div class="card"><h2>GPS automatique</h2><p>Connecte-toi comme admin pour recevoir tes positions.</p></div>`;
+  if(!DEMO && scriptV && scriptV < 5) return `<div class="card"><h2>GPS automatique</h2><p style="margin-bottom:0">Disponible avec la version 5 du script Google.</p></div>`;
+  if(!DEMO && !liveCode()) return `<div class="card"><h2>GPS automatique</h2><p>Connecte-toi comme admin pour recevoir tes positions.</p></div>`;
   const all = Object.values(trk).sort((a, b) => b.last - a.last), T = all[0], link = confLink();
-  return `<div class="card"><div class="head"><h2>GPS automatique</h2>${T ? `<span class="pill on">Connecté</span>` : `<span class="pill">En attente</span>`}</div><p style="margin:6px 0 0">${T ? `Dernière position reçue ${iso(new Date(T.last)) === todayStr() ? ago(T.last) : "le " + fmtShort(iso(new Date(T.last)))}. ` : ""}Démarre GPSLogger avant de skier : ta journée s’ajoute ici toute seule.</p>${trkErr ? `<p class="muted">${esc(trkErr)}</p>` : ""}${fold("gpsconf", T ? "Réglages de GPSLogger" : "Configurer GPSLogger (une seule fois)", `<p><b>1. Installer</b> (sur ce téléphone)</p><a class="btn wide" href="https://github.com/mendhak/gpslogger/releases/download/v138/gpslogger-138.apk">Télécharger GPSLogger</a><ol class="steps"><li>Ouvre le fichier téléchargé. Si Android bloque : <b>Paramètres</b>, puis <b>Autoriser cette source</b>.</li><li>Touche <b>Installer</b>, puis ouvre GPSLogger.</li><li>Permets la position <b>exacte</b> et <b>toujours</b>.</li></ol><p style="margin-top:18px"><b>2. Relier à l’app Ski</b></p>${link ? `<a class="btn wide" href="${esc(link)}">Configurer GPSLogger</a>` : `<p class="muted">Chargement du lien…</p>`}<p class="muted">GPSLogger s’ouvre, déjà réglé. Ce lien contient une clé privée : ne le partage pas.</p><p style="margin:18px 0 0"><b>3. Skier</b><br>Dans GPSLogger, touche <b>Start Logging</b>, puis verrouille le téléphone.</p>`)}</div>`;
+  return `<div class="card"><div class="head"><h2>GPS automatique</h2>${T ? `<span class="pill on">Connecté</span>` : `<span class="pill">En attente</span>`}</div><p style="margin:6px 0 0">${T ? `Dernière position reçue ${iso(new Date(T.last)) === todayStr() ? ago(T.last) : "le " + fmtShort(iso(new Date(T.last)))}. ` : ""}Démarre GPSLogger avant de skier : ta journée s’ajoute ici toute seule.</p>${trkErr ? `<p class="muted">${esc(trkErr)}</p>` : ""}${(link && (T || ls.get("ski-gpsok"))) || DEMO ? `<a class="btn wide" id="openGps" href="${esc(link || "#")}"${link ? "" : ` data-gps="dhill"`}>Ouvrir GPSLogger</a>` : ""}${fold("gpsconf", T ? "Réglages de GPSLogger" : "Configurer GPSLogger (une seule fois)", `<p><b>1. Installer</b> (sur ce téléphone)</p><a class="btn wide" href="https://github.com/mendhak/gpslogger/releases/download/v138/gpslogger-138.apk">Télécharger GPSLogger</a><ol class="steps"><li>Ouvre le fichier téléchargé. Si Android bloque : <b>Paramètres</b>, puis <b>Autoriser cette source</b>.</li><li>Touche <b>Installer</b>, puis ouvre GPSLogger.</li><li>Permets la position <b>exacte</b> et <b>toujours</b>.</li></ol><p style="margin-top:18px"><b>2. Relier à l’app Ski</b></p>${link ? `<a class="btn wide" href="${esc(link)}">Configurer GPSLogger</a>` : `<p class="muted">Chargement du lien…</p>`}<p class="muted">GPSLogger s’ouvre, déjà réglé. Ce lien contient une clé privée : ne le partage pas.</p><p style="margin:18px 0 0"><b>3. Skier</b><br>Dans GPSLogger, touche <b>Start Logging</b>, puis verrouille le téléphone.</p>`)}</div>`;
 }
 // Onglet Skier : toutes les données d’une journée GPS, ou les moyennes de la saison
 let skView = "day", skDay = null;
@@ -1060,7 +1061,7 @@ function renderGps(){
     const last = T.pts[T.pts.length-1], here = onHill(toXY(last[1], last[2])), since = new Date(T.start).toLocaleTimeString("fr-CA", {hour: "2-digit", minute: "2-digit"});
     el.innerHTML = H + `<div class="card live"><div class="head"><h2>En direct</h2><span class="pill on">GPSLogger</span></div>${n || here ? `<div class="huge">${n}</div><p style="text-align:center;margin:0 0 10px">descente${n >= 2 ? "s" : ""}</p>` : ""}<div class="rx"><b>${pl(T.pts.length, "position")} reçue${T.pts.length >= 2 ? "s" : ""}</b><span>depuis ${since} · dernière ${ago(T.last)}</span><span class="${here ? "ok" : ""}">${here ? "Tu es sur les pistes du Relais." : n ? "Tu n’es plus sur les pistes du Relais." : "Tout fonctionne. Tu n’es pas sur les pistes du Relais : le compte commencera là-bas."}</span></div></div>` + (n ? statCards(log, T.res.mins, 0, T.rel) : "") + demoLive(); return;
   }
-  H += startBanner() + autoCard() + demoBtn(days);
+  const ban = startBanner(); H += ban + (ban ? autoCard().replace(/<a class="btn wide" id="openGps".*?<\/a>/, "") : autoCard()) + demoBtn(days);   // un seul bouton à la fois
   if(e){
     const last = ls.get("ski-last-day") === e.date && ls.json(K.last);
     H += `<div class="card"><div class="head" style="margin:0"><h2>${fmtDate(e.date)}</h2><span class="pill on">Enregistrée</span></div>${days.length >= 2 ? `<label for="skSel">Voir une autre journée</label><select id="skSel">${days.map(x => `<option value="${x.id}"${x.id === e.id ? " selected" : ""}>${fmtDate(x.date)} · ${pl(x.log.length, "descente")}</option>`).join("")}</select>` : ""}</div>` + statCards(e.log, +e.mins || 0, 0, last || null);
