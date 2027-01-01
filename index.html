@@ -241,6 +241,9 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .rx{text-align:center;padding:10px 0 2px;border-top:1px solid var(--line)}.rx b{display:block;font-size:1.25rem}.rx span{display:block;color:var(--muted);font-size:.95rem;margin-top:3px}.rx .ok{color:var(--good);font-weight:600}
 .startb{background:#ffe27a;color:#2a1f00;border:1px solid #e0b400;border-radius:12px;padding:14px;margin:12px 0}.startb span{display:block;margin-top:3px;font-size:.95rem;line-height:1.35}.startb>div>b{font-size:1.15rem}.startb .row{margin-top:10px}.startb .btn{margin-top:0}.startb .btn.ghost{color:#2a1f00;box-shadow:inset 0 0 0 1.5px #5c4700}.startb a.btn{background:#1B4FA0;color:#fff}[data-theme=dark] .startb{background:#e8c85c;border-color:#e8c85c}.page>.startb{column-span:all}
 .startb.stopb,[data-theme=dark] .startb.stopb{background:#c8102e;border-color:#a00c24;color:#fff}.stopb a.btn{background:#fff!important;color:#a00c24!important}.stopb .btn.ghost{color:#fff!important;box-shadow:inset 0 0 0 1.5px #fff!important}
+.pline{display:block;width:100%;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.cal .cd{position:relative}.cal .cd small{position:absolute;right:4px;bottom:2px;font-size:.62rem;font-weight:700;opacity:.85}
+.dv .card{padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:none}.dv .card:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -289,8 +292,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.27", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.28", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.28", ["Saison, refait au complet : mes visites et ma passe.", "Toucher une visite montre son bilan, avec les statistiques de Skier. Le formulaire s’ouvre avec Modifier.", "Ma passe : forfait, rentabilité et avantages.", "Les pistes à essayer sont dans Skier › Ma saison."]],
   ["2026-12-31.27", ["Rappel d’arrêter GPSLogger à la fin de la journée, en rouge.", "Skier : bouton Ouvrir GPSLogger toujours offert, même sans la bannière."]],
   ["2026-12-31.24", ["Rappel de partir GPSLogger, les jours où Le Relais est ouvert. Il disparaît dès que la première position arrive."]],
   ["2026-12-31.23", ["Une attente de plus de 15 minutes au bas des pistes compte comme une pause.", "Skier, en direct : nombre de positions reçues, et si tu es sur les pistes ou non.", "L’ancien suivi GPS par l’app est enlevé : GPSLogger le remplace.", "Le trajet en auto et le temps au stationnement ne comptent pas."]],
@@ -1056,8 +1060,9 @@ function renderGps(){
   const live = gps && gps.on, days = gpsDays();
   let H = live ? "" : `<div class="seg">${[["day","Ma journée"],["season","Ma saison"]].map(([k, l]) => `<button data-sk="${k}" aria-pressed="${skView === k}">${l}</button>`).join("")}</div>`;
   if(!live && skView === "season"){
-    const log = days.flatMap(e => e.log);
-    el.innerHTML = H + (days.length ? statCards(log, days.reduce((a, e) => a + (+e.mins || 0), 0), days.length) : `<div class="card"><p class="empty">Les moyennes de ta saison apparaîtront ici après ta première journée GPS enregistrée.</p></div>` + demoBtn(days)); return;
+    const log = days.flatMap(e => e.log), todo = trailStats(visits(seasonOf(todayStr()))).filter(r => !r.n).map(r => r.t);
+    const tryCard = todo.length && todo.length < TRAILS.length ? `<div class="card">${fold("sktodo", `Pistes à essayer (${todo.length})`, todo.map(x => `<div class="sk">${pIco(x.id)}<div class="nm"><b>${x.name}</b><small>${LVL[x.lvl]} · ${nf(x.len)} m${x.kind ? " · " + x.kind : ""}</small></div></div>`).join(""))}</div>` : "";
+    el.innerHTML = H + (days.length ? statCards(log, days.reduce((a, e) => a + (+e.mins || 0), 0), days.length) : `<div class="card"><p class="empty">Les moyennes de ta saison apparaîtront ici après ta première journée GPS enregistrée.</p></div>` + demoBtn(days)) + tryCard; return;
   }
   if(gps){
     const r = res, log = toLog(r.runs, gps.start), n = log.length, mins = gps.pts.length ? (live ? (Date.now() - gps.start) / 60000 : r.mins) : 0;
@@ -1089,7 +1094,6 @@ function logSum(log){
   const w = log.filter(x => x.w !== null && x.w !== undefined && x.w <= PAUSE), by = {}; log.forEach(x => { if(x.l){ const o = by[x.l] = by[x.l] || {n: 0, w: 0, c: 0, m: 0}; o.n++; o.m += x.m; if(x.w !== null && x.w !== undefined && x.w <= PAUSE){ o.w += x.w; o.c++; } } });
   return {by, wait: w.length ? w.reduce((a, x) => a + x.w, 0) / w.length : null};
 }
-const liftDetail = (lifts, log) => { const S = logSum(log), tot = Object.values(lifts).reduce((a, b) => a + b, 0); return `<div class="head"><h2>Mes remontées</h2><b>${tot} au total</b></div>` + LIFTS.filter(l => lifts[l.id]).sort((a, b) => lifts[b.id] - lifts[a.id]).map(l => { const o = S.by[l.id]; return `<div class="tr" style="cursor:default"><span class="lv lift">${l.id}</span><span class="nm"><b>${l.name}</b>${o ? `<small>${[o.c ? "attente moyenne " + ms(o.w / o.c) : "", "montée " + ms(o.m / o.n)].filter(Boolean).join(" · ")}</small>` : ""}</span><b>${lifts[l.id]} fois</b></div>`; }).join(""); };
 function gpsSave(){
   const t = iso(new Date(gps.start)), old = evList().find(e => e.date === t && isRelais(e)) || {}, r = res, had = old.trails && Object.keys(old.trails).length && old.mins;
   const add = (a, b) => { const o = {...a}; Object.entries(b).forEach(([k, n]) => { o[k] = (o[k] || 0) + n; }); return o; };
@@ -1124,59 +1128,66 @@ function renderPocket(){ if($("pocket").hidden || !res) return; $("pkRuns").text
   k.addEventListener("pointerup", end); k.addEventListener("pointercancel", end); }
 
 // ===================== Saison : calendrier, passe, tableau =====================
-let seaView = "cal", season = seasonOf(todayStr()), calY = new Date().getFullYear(), calM = new Date().getMonth(), sortK = "n", sortUp = false;
+let seaView = "cal", season = seasonOf(todayStr()), calY = new Date().getFullYear(), calM = new Date().getMonth();
 function ticketVal(e, p){ const j = p.tj || 0, s = p.ts || j; return e.when === "soir" ? s : j; }
 const opened = {};   // sections dépliées, gardées ouvertes entre deux affichages
 const fold = (k, title, body) => `<details class="fold" data-fold="${k}"${opened[k] ? " open" : ""}><summary>${title}</summary><div>${body}</div></details>`;
 const num = (v, l) => `<div class="num"><b>${v}</b><span>${l}</span></div>`;
-let allDays = false, allTrails = false;
+let allDays = false;
+const passOf = ss => Object.entries(D.passes).map(([id, p]) => ({id, ...p})).find(x => x.season === ss);
+// Rentabilité de la passe : ce que les visites auraient coûté en billets, comparé au prix payé
+function passCalc(p){
+  const v = visits(p.season), d = skiDays(v), r = sum(v, "runs"), miss = v.filter(e => !e.runs).length, avg = v.length > miss ? r / (v.length - miss) : 0, est = r + miss * avg, val = v.reduce((a, e) => a + ticketVal(e, p), 0);
+  return {v, d, miss, avg, est, val, left: p.tj ? Math.max(0, Math.ceil((p.price - val) / p.tj)) : 0, need: p.tj ? Math.ceil(p.price / p.tj) : 0, ok: val >= p.price};
+}
+const passBar = (p, c) => p.tj ? `<h3 style="margin-top:14px">${c.ok ? `Passe rentabilisée, ${money(c.val - p.price)} d’avance 🎉` : `Encore ${pl(c.left, "journée")} pour rentabiliser ta passe`}</h3><div class="bar" style="height:12px"><i style="width:${Math.min(100, c.val / p.price * 100)}%"></i></div>` : "";
+const dayBits = e => [e.when === "soir" ? "Soir" : e.when === "mixte" ? "Jour et soir" : "Jour", e.runs ? pl(e.runs, "descente") : "", e.vert ? nf((e.log || []).length ? sum(e.log, "z") : e.vert) + " m" : "", e.vmax ? "max " + e.vmax + " km/h" : ""].filter(Boolean).join(" · ");
+// Bilan d’une visite : tout ce qu’on sait de la journée ; le formulaire s’ouvre seulement avec Modifier
+function dayView(e){
+  const log = e.log || [], p = passOf(seasonOf(e.date)), val = p && p.tj && isRelais(e) ? ticketVal(e, p) : 0, tr = Object.entries(e.trails || {}).filter(([k]) => TR[k]).sort((x, y) => y[1] - x[1]), li = Object.entries(e.lifts || {}).filter(([k]) => LI[k]).sort((x, y) => y[1] - x[1]);
+  let H = `<p class="muted" style="margin:0 0 4px">${[e.title, isRelais(e) ? "Le Relais" : e.place, e.when === "soir" ? "Soir" : e.when === "mixte" ? "Jour et soir" : "Jour"].filter(Boolean).map(esc).join(" · ")}</p>`;
+  if(log.length) H += statCards(log, +e.mins || 0, 0, ls.get("ski-last-day") === e.date ? ls.json(K.last) : null);
+  else {
+    const N = [e.runs ? stat(nf(e.runs), "", e.runs >= 2 ? "descentes" : "descente") : "", e.mins ? stat(hm(e.mins), "", "durée") : "", e.vert ? stat(nf(e.vert), "m", "dénivelé") : "", e.km ? stat(nf(e.km, 1), "km", "en descente") : "", e.vmax ? stat(e.vmax, "km/h", "vitesse max") : ""].join("");
+    H += `<div class="card">${N ? `<div class="nums big">${N}</div>` : `<p class="empty">Visite notée, sans autre détail.</p>`}</div>`;
+    const list = (t, L, ico, nm) => L.length ? `<div class="card"><h2>${t}</h2>${L.map(([k, n]) => `<div class="sk"><span class="icos">${ico(k)}</span><div class="nm"><b>${nm(k)}</b></div><b class="x">×${n}</b></div>`).join("")}</div>` : "";
+    H += list("Pistes skiées", tr, k => lvl(TR[k]), k => TR[k].name) + list("Remontées utilisées", li, k => `<span class="lv lift">${k}</span>`, k => LI[k].name);
+  }
+  if(e.note) H += `<div class="card"><h2>Note</h2><p style="white-space:pre-wrap;margin:6px 0 0">${esc(e.note)}</p></div>`;
+  if(val) H += `<p class="muted" style="text-align:center">Cette visite aurait coûté ${money(val)} en billet.</p>`;
+  sheet(fmtDate(e.date), `<div class="dv">${H}</div><button class="btn ghost wide" id="dvEdit">Modifier cette journée</button>`);
+  $("dvEdit").onclick = () => needAdmin(() => dayForm({id: e.id, ...D.events[e.id]}));
+}
 function renderSeason(){
-  const el = $("p-season"), vs = visits(season), S = seasons(), t = todayStr();
-  let H = `<div class="seg">${[["cal","Mes journées"],["tbl","Mes pistes"],["pass","Ma passe"]].map(([k, l]) => `<button data-sea="${k}" aria-pressed="${seaView === k}">${l}</button>`).join("")}</div>`;
-  el.classList.toggle("one", seaView === "tbl");
+  const el = $("p-season"), vs = visits(season), S = seasons(), t = todayStr(); if(seaView === "tbl") seaView = "cal";
+  let H = `<div class="seg">${[["cal","Mes visites"],["pass","Ma passe"]].map(([k, l]) => `<button data-sea="${k}" aria-pressed="${seaView === k}">${l}</button>`).join("")}</div>`;
   if(S.length > 1) H += `<select id="seaSel" aria-label="Saison">${S.map(s => `<option value="${s}"${s === season ? " selected" : ""}>Saison ${s}</option>`).join("")}<option value="all"${season === "all" ? " selected" : ""}>Toutes les saisons</option></select>`;
-  const runs = sum(vs, "runs"), wr = vs.filter(e => e.runs), days = skiDays(vs), pOf = s => Object.entries(D.passes).map(([id, p]) => ({id, ...p})).find(x => x.season === s);
+  const runs = sum(vs, "runs"), days = skiDays(vs);
   if(seaView === "cal"){
-    const all = evList(), by = {}, cp = season !== "all" && pOf(season); all.forEach(e => { (by[e.date] = by[e.date] || []).push(e); });
-    H += `<div class="card"><div class="nums">${num(days, "jour" + (days >= 2 ? "s" : "") + " de ski")}${num(nf(runs), "descente" + (runs >= 2 ? "s" : ""))}${num(cp && days ? money(cp.price / days) : "–", "par jour")}</div><button class="btn big" data-day="${t}">+ Ajouter une journée</button></div>`;
+    const all = evList(), by = {}, p = season !== "all" && passOf(season), pc = p && passCalc(p); all.forEach(e => { (by[e.date] = by[e.date] || []).push(e); });
+    H += `<div class="card"><div class="nums">${num(days, days >= 2 ? "visites" : "visite")}${num(nf(runs), "descente" + (runs >= 2 ? "s" : ""))}${num(p && days ? money(p.price / days) : "–", "par visite")}</div>${p ? `<button class="pline" data-sea="pass">${passBar(p, pc)}</button>` : ""}</div>`;
     const st = new Date(calY, calM, 1).getDay(), n = new Date(calY, calM + 1, 0).getDate(); let c = ["D","L","M","M","J","V","S"].map(x => `<div class="h">${x}</div>`).join("") + "<div></div>".repeat(st);
-    for(let d = 1; d <= n; d++){ const s = `${calY}-${pad(calM+1)}-${pad(d)}`, e = by[s], dn = e && e.some(isDone); c += `<button class="cd${dn ? " done" : e ? " plan" : ""}${s === t ? " tod" : ""}" data-day="${s}" aria-label="${fmtDate(s)}${dn ? ", skié" : e ? ", prévu" : ""}">${d}</button>`; }
-    H += `<div class="card"><div class="head"><button class="btn ghost sm" data-cal="-1" aria-label="Mois précédent">‹</button><h2 style="text-transform:capitalize">${MOIS[calM]} ${calY}</h2><button class="btn ghost sm" data-cal="1" aria-label="Mois suivant">›</button></div><div class="cal">${c}</div><div class="leg"><span><i class="cd done"></i>Skié</span><span><i class="cd plan"></i>Prévu</span><span><i class="cd tod"></i>Aujourd’hui</span></div></div>`;
-    const list = all.filter(e => season === "all" || seasonOf(e.date) === season), plan = list.filter(e => !isDone(e)), done = list.filter(isDone).reverse();
-    const row = e => `<button class="ev" data-ev="${e.id}"><span class="evd">${toDate(e.date).getDate()}<small>${MOIS_C[toDate(e.date).getMonth()]}</small></span><span class="evb"><b>${e.title || !isRelais(e) ? esc(e.title || e.place) : JOURS[toDate(e.date).getDay()]}</b><small>${[e.when === "soir" ? "Soir" : e.when === "mixte" ? "Jour et soir" : "Jour", e.runs ? pl(e.runs, "descente") : "", Object.keys(e.trails || {}).length ? pl(Object.keys(e.trails).length, "piste") : ""].filter(Boolean).join(" · ")}</small></span>${!isDone(e) && e.date <= t ? `<span class="pill warn">À compléter</span>` : `<span class="muted" aria-hidden="true">›</span>`}</button>`;
-    if(plan.length) H += `<div class="card"><h2>Prévues</h2>${plan.map(row).join("")}</div>`;
-    if(done.length) H += `<div class="card"><h2>Dernières journées</h2>${(allDays ? done : done.slice(0, 5)).map(row).join("")}${done.length > 5 ? `<button class="btn ghost wide" data-more="days">${allDays ? "Voir moins" : `Voir les ${done.length}`}</button>` : ""}</div>`;
-    if(days) H += `<div class="card">${fold("stats", "Plus de statistiques", `<div class="nums">${num(wr.length ? nf(runs / wr.length, 1) : "–", "descentes par jour")}${num(nf(sum(vs, "vert")) + "<small> m</small>", "dénivelé")}${num(nf(sum(vs, "km"), 1) + "<small> km</small>", "en descente")}${num((Math.max(0, ...vs.map(e => +e.vmax || 0)) || "–") + "<small> km/h</small>", "vitesse max")}${num(sum(vs, "mins") ? hm(sum(vs, "mins")) : "–", "temps noté")}${num(nf(vs.reduce((a, e) => a + Object.values(e.lifts || {}).reduce((x, y) => x + y, 0), 0)), "remontées")}${(w => w === null ? "" : num(ms(w), "attente moyenne"))(logSum(vs.flatMap(e => e.log || [])).wait)}</div><p class="muted" style="margin-bottom:0">Dénivelé, distance et vitesse viennent du GPS.</p>`)}</div>`;
-  } else if(seaView === "tbl"){
-    const st = trailStats(vs), tot = st.reduce((a, r) => a + r.n, 0), did = st.filter(r => r.n).length;
-    const lt = {}; vs.forEach(e => Object.entries(e.lifts || {}).forEach(([k, n]) => { lt[k] = (lt[k] || 0) + n; }));
-    const liftCard = Object.keys(lt).length ? `<div class="card">${liftDetail(lt, vs.flatMap(e => e.log || []))}</div>` : "";
-    if(!tot) H += `<div class="card"><h2>Aucune piste notée</h2><p>Elles s’ajoutent toutes seules avec le GPS de l’onglet <b>Skier</b>, ou à la main dans une journée.</p><button class="btn wide" data-day="${t}">+ Ajouter une journée</button></div>${liftCard}`;
-    else {
-      const val = {id: r => TRAILS.indexOf(r.t), n: r => r.n, z: r => r.n * r.t.drop, km: r => r.n * r.t.len, last: r => r.last};
-      const fav = st.reduce((a, r) => r.n > a.n ? r : a).t;
-      st.sort((a, b) => { const x = val[sortK](a), y = val[sortK](b), d = x < y ? -1 : x > y ? 1 : 0; return (sortUp ? d : -d) || TRAILS.indexOf(a.t) - TRAILS.indexOf(b.t); });
-      const byL = [1,2,3,4].map(l => { const n = st.filter(r => r.t.lvl === l).reduce((s, r) => s + r.n, 0); return `<div class="row"><span style="flex:0 0 100px">${LVL[l]}</span><div class="bar grow"><i style="width:${n / tot * 100}%"></i></div><b style="min-width:44px;text-align:right">${Math.round(n / tot * 100)} %</b></div>`; }).join("");
-      const hd = [["id","Piste"],["n","Fois"],["z","Dénivelé"],["last","Dernière"]], rows = allTrails ? st : st.filter(r => r.n);
-      H += `<div class="card"><div class="nums">${num(`${did}<small>/${TRAILS.length}</small>`, "pistes essayées")}${num(nf(tot), "passages")}${num(fav.id, "préférée : " + fav.name)}</div></div>
-      <div class="card"><h2>Pistes descendues</h2><div class="tblw"><table><thead><tr>${hd.map(([k, l]) => `<th><button data-sort="${k}"${sortK === k ? ` aria-sort="${sortUp ? "ascending" : "descending"}"` : ""}>${l}${sortK === k ? (sortUp ? " ↑" : " ↓") : ""}</button></th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="${r.n ? "" : "no"}"><td><div class="tn">${lvl(r.t)}<span>${r.t.name}</span></div></td><td><b>${r.n || "–"}</b></td><td>${r.n ? nf(r.n * r.t.drop) + " m" : ""}</td><td>${r.last ? fmtShort(r.last) : ""}</td></tr>`).join("")}</tbody></table></div><button class="btn ghost wide" data-more="trails">${allTrails ? "Seulement mes pistes" : `Voir les ${TRAILS.length} pistes`}</button></div>
-      ${liftCard}<div class="card">${fold("lvl", "Par niveau de difficulté", byL)}</div>`;
+    for(let d = 1; d <= n; d++){ const s = `${calY}-${pad(calM+1)}-${pad(d)}`, e = by[s], dn = e && e.find(isDone); c += `<button class="cd${dn ? " done" : e ? " plan" : ""}${s === t ? " tod" : ""}" data-day="${s}" aria-label="${fmtDate(s)}${dn ? ", skié" : e ? ", prévu" : ""}">${d}${dn && dn.runs ? `<small>${dn.runs}</small>` : ""}</button>`; }
+    H += `<div class="card"><div class="head"><button class="btn ghost sm" data-cal="-1" aria-label="Mois précédent">‹</button><h2 style="text-transform:capitalize">${MOIS[calM]} ${calY}</h2><button class="btn ghost sm" data-cal="1" aria-label="Mois suivant">›</button></div><div class="cal">${c}</div><div class="leg"><span><i class="cd done"></i>Skié</span><span><i class="cd plan"></i>Prévu</span><span><i class="cd tod"></i>Aujourd’hui</span></div><p class="muted" style="margin:10px 0 0">Touche une visite pour son bilan, ou une date vide pour l’ajouter.</p></div>`;
+    if(days){
+      const log = vs.flatMap(e => e.log || []), km = sum(vs, "km"), w = logSum(log).wait, did = trailStats(vs).filter(r => r.n).length;
+      H += `<div class="card"><h2>Ma saison en chiffres</h2><div class="nums" style="margin-top:12px">${num(nf(sum(vs, "vert")) + "<small> m</small>", "dénivelé")}${num(sum(vs, "mins") ? hm(sum(vs, "mins")) : "–", "temps de ski")}${num((Math.max(0, ...vs.map(e => +e.vmax || 0)) || "–") + "<small> km/h</small>", "vitesse max")}${num(nf(km, 1) + "<small> km</small>", "en descente")}${num(`${did}<small>/${TRAILS.length}</small>`, "pistes essayées")}${num(w === null ? "–" : ms(w), "attente moy.")}</div><button class="btn ghost wide" data-gosk="1">Toutes mes statistiques</button></div>`;
     }
+    const list = all.filter(e => season === "all" || seasonOf(e.date) === season), plan = list.filter(e => !isDone(e)), done = list.filter(isDone).reverse();
+    const row = e => `<button class="ev" data-ev="${e.id}"><span class="evd">${toDate(e.date).getDate()}<small>${MOIS_C[toDate(e.date).getMonth()]}</small></span><span class="evb"><b>${e.title || !isRelais(e) ? esc(e.title || e.place) : JOURS[toDate(e.date).getDay()]}</b><small>${dayBits(e)}</small></span>${!isDone(e) && e.date <= t ? `<span class="pill warn">À compléter</span>` : `<span class="muted" aria-hidden="true">›</span>`}</button>`;
+    if(plan.length) H += `<div class="card"><h2>Prévues</h2>${plan.map(row).join("")}</div>`;
+    H += `<div class="card"><h2>Mes visites</h2>${done.length ? (allDays ? done : done.slice(0, 5)).map(row).join("") : `<p class="empty">Ta première visite apparaîtra ici.</p>`}${done.length > 5 ? `<button class="btn ghost wide" data-more="days">${allDays ? "Voir moins" : `Voir les ${done.length}`}</button>` : ""}<button class="btn ghost wide" data-add="${t}">+ Ajouter une visite</button></div>`;
   } else {
     const ps = Object.entries(D.passes).map(([id, p]) => ({id, ...p})).sort((a, b) => b.season.localeCompare(a.season)), p = ps.find(x => x.season === (season === "all" ? seasonOf(t) : season));
     if(p){
-      const v = visits(p.season), d = skiDays(v), r = sum(v, "runs"), miss = v.filter(e => !e.runs).length, avg = v.length > miss ? r / (v.length - miss) : 0, est = r + miss * avg, val = v.reduce((a, e) => a + ticketVal(e, p), 0), left = p.tj ? Math.max(0, Math.ceil((p.price - val) / p.tj)) : 0;
-      let more = `<p>${esc(p.label)}, saison ${p.season}${p.bought ? `, achetée le ${fmtShort(p.bought)} ${p.bought.slice(0,4)}` : ""}.</p>`;
-      if(p.tj) more += `<p>Valeur skiée au prix des billets : <b>${money(val)}</b>. Billet de jour ${money(p.tj)}${p.ts ? `, de soir ${money(p.ts)}` : ""}, taxes incluses.</p>`;
-      if(p.reg > p.price) more += `<p>Économie de la prévente : <b>${money(p.reg - p.price)}</b>.</p>`;
-      if(p.season === seasonOf(t) && d >= 2){ const a0 = toDate(v[0].date), wk = Math.max(1, (new Date() - a0) / 6048e5), wl = Math.max(0, (toDate(p.season.slice(0,4)*1+1 + "-04-05") - new Date()) / 6048e5), f = Math.round(d + d / wk * wl); more += `<p>À ton rythme actuel, tu finirais vers <b>${f} jours</b>, soit ${money(p.price / f)} par jour.</p>`; }
-      if(miss && avg) more += `<p class="muted">${pl(miss, "journée")} sans nombre de descentes : j’utilise ta moyenne de ${nf(avg, 1)}.</p>`;
-      H += `<div class="card"><div class="nums">${num(money(p.price), "payé")}${num(d ? money(p.price / d) : "–", "par jour")}${num(est ? (miss ? "≈ " : "") + money(p.price / est) : "–", "par descente")}</div>
-        ${p.tj ? `<h3 style="margin-top:16px">${val >= p.price ? `Rentabilisée, ${money(val - p.price)} d’avance 🎉` : `Encore ${pl(left, "journée")} pour la rentabiliser`}</h3><div class="bar" style="height:12px"><i style="width:${Math.min(100, val / p.price * 100)}%"></i></div>` : ""}
-        ${fold("calc", "Voir le calcul", more + `<button class="btn ghost sm" data-pass="${p.id}">Modifier ma passe</button>`)}</div>`;
+      const c = passCalc(p), line = (k, v, sm) => `<div class="tl rcd"><span>${k}${sm ? `<small>${sm}</small>` : ""}</span><b>${v}</b></div>`;
+      H += `<div class="card"><div class="head"><h2>Mon forfait</h2><span class="pill on">${p.season}</span></div>${line(esc(p.label), money(p.price), p.bought ? `Achetée le ${fmtShort(p.bought)} ${p.bought.slice(0,4)}, taxes incluses` : "Taxes incluses")}${p.reg > p.price ? line("Économie de la prévente", money(p.reg - p.price), `Prix régulier : ${money(p.reg)}`) : ""}<button class="btn ghost sm" data-pass="${p.id}" style="margin-top:8px">Modifier</button></div>`;
+      let proj = "";
+      if(p.season === seasonOf(t) && c.d >= 2){ const wk = Math.max(1, (new Date() - toDate(c.v[0].date)) / 6048e5), wl = Math.max(0, (toDate(p.season.slice(0,4)*1+1 + "-04-05") - new Date()) / 6048e5), f = Math.round(c.d + c.d / wk * wl); proj = line("À ton rythme actuel", `${f} visites`, `Soit ${money(p.price / f)} par visite en fin de saison`); }
+      H += `<div class="card"><h2>Rentabilité</h2>${passBar(p, c)}<div class="nums" style="margin:14px 0 12px">${num(c.d, c.d >= 2 ? "visites" : "visite")}${num(c.d ? money(p.price / c.d) : "–", "par visite")}${num(c.est ? (c.miss ? "≈ " : "") + money(p.price / c.est) : "–", "par descente")}</div>${p.tj ? line("Mes visites au prix des billets", money(c.val), `Jour ${money(p.tj)}${p.ts ? `, soir ${money(p.ts)}` : ""}`) + line("Passe payée après", pl(c.need, "visite"), "De jour, au prix des billets") : ""}${proj}${c.miss && c.avg ? `<p class="muted">${pl(c.miss, "visite")} sans nombre de descentes : j’utilise ta moyenne de ${nf(c.avg, 1)}.</p>` : ""}</div>`;
     } else H += `<div class="card"><p class="empty">Aucune passe pour cette saison.</p><button class="btn wide" data-pass="">+ Ajouter ma passe</button></div>`;
     H += `<div class="card"><h2>Mes avantages</h2><ul class="plus"><li><b>2 billets pour un ami</b><br>Jour 30 $ + tx, soir 20 $ + tx</li><li><b>2 billets à 50 % dans 17 autres stations</b><br>Carte Skiez &amp; Surfez, à prendre au Service à la clientèle</li><li><b>20 % sur l’entretien complet</b> à l’Atelier</li><li><b>15 % à la Boutique Genetik</b></li></ul>${fold("adv", "Tous les avantages", `<ul class="plus"><li>Ski illimité jour, soir, semaine, fin de semaine, Fêtes et relâche</li><li>10 % sur certains produits de la cafétéria</li><li>10 % sur les cours privés, sans location</li><li>50 % sur l’abonnement de randonnée alpine</li></ul><p class="muted">Selon <a href="https://www.skirelais.com/tarifs-et-horaires/avantages-abonnes/" target="_blank" rel="noopener">skirelais.com</a>, vérifié le 30 déc. 2026.</p>`)}</div>
-      <div class="card">${fold("hist", "Mes passes des autres années", `${ps.length ? `<div class="tblw"><table><thead><tr>${["Saison","Payé","Jours","Par jour"].map(x => `<th class="muted">${x}</th>`).join("")}</tr></thead><tbody>${ps.map(x => { const d = skiDays(visits(x.season)); return `<tr><td><button class="lnk" data-pass="${x.id}">${x.season}</button></td><td>${money(x.price)}</td><td>${d}</td><td>${d ? money(x.price / d) : "–"}</td></tr>`; }).join("")}</tbody></table></div>` : ""}<button class="btn ghost wide" data-pass="">+ Ajouter une passe</button>`)}</div>`;
+      <div class="card">${fold("hist", "Mes passes des autres années", `${ps.length ? `<div class="tblw"><table><thead><tr>${["Saison","Payé","Visites","Par visite"].map(x => `<th class="muted">${x}</th>`).join("")}</tr></thead><tbody>${ps.map(x => { const d = skiDays(visits(x.season)); return `<tr><td><button class="lnk" data-pass="${x.id}">${x.season}</button></td><td>${money(x.price)}</td><td>${d}</td><td>${d ? money(x.price / d) : "–"}</td></tr>`; }).join("")}</tbody></table></div>` : ""}<button class="btn ghost wide" data-pass="">+ Ajouter une passe</button>`)}</div>`;
   }
   el.innerHTML = H;
 }
@@ -1432,12 +1443,13 @@ $("app").addEventListener("click", e => {
   else if(d.gps === "import"){ $("gpxFile").value = ""; $("gpxFile").click(); }
   else if(d.sk){ skView = d.sk; render(); window.scrollTo(0, 0); }
   else if(d.sea){ seaView = d.sea; render(); }
-  else if(d.more){ if(d.more === "days") allDays = !allDays; else allTrails = !allTrails; render(); }
+  else if(d.more){ allDays = !allDays; render(); }
   else if(d.cal){ const x = new Date(calY, calM + +d.cal, 1); calY = x.getFullYear(); calM = x.getMonth(); render(); }
-  else if(d.day){ const ev = evList().filter(x => x.date === d.day); needAdmin(() => dayForm(ev[0] || {date: d.day})); }
+  else if(d.day){ const ev = evList().filter(x => x.date === d.day), dn = ev.find(isDone); if(dn) dayView(dn); else needAdmin(() => dayForm(ev[0] || {date: d.day})); }
+  else if(d.add) needAdmin(() => dayForm(evList().some(x => x.date === d.add) ? {} : {date: d.add}));
+  else if(d.gosk){ tab = "gps"; skView = "season"; render(); window.scrollTo(0, 0); }
   else if(d.lg) logClick(d.lg);
-  else if(d.ev) needAdmin(() => dayForm({id: d.ev, ...D.events[d.ev]}));
-  else if(d.sort){ if(sortK === d.sort) sortUp = !sortUp; else { sortK = d.sort; sortUp = d.sort === "id"; } render(); }
+  else if(d.ev){ const e = {id: d.ev, ...D.events[d.ev]}; if(isDone(e)) dayView(e); else needAdmin(() => dayForm(e)); }
   else if(d.pass !== undefined) needAdmin(() => passForm(d.pass)); else if(d.gear !== undefined) needAdmin(() => gearForm(d.gear)); else if(d.maint !== undefined) needAdmin(() => maintForm(d.maint)); else if(d.every !== undefined) needAdmin(everyForm);
 });
 $("app").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.fold; if(k) opened[k] = e.target.open; }, true);
