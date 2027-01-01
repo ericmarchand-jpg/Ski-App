@@ -1041,7 +1041,7 @@ function demoDays(){
   skDay = null; render();
 }
 // Démo seulement : simuler GPSLogger à la maison ou au Relais
-const demoLive = () => DEMO ? `<div class="card"><p class="muted" style="margin-top:0">Aperçu seulement : simuler GPSLogger.</p><div class="row"><button class="btn ghost grow" data-gps="dhome">À la maison</button><button class="btn ghost grow" data-gps="dhill">Au Relais</button><button class="btn ghost grow" data-gps="dfini">Fini</button><button class="btn ghost grow" data-gps="doff">Arrêté</button></div></div>` : "";
+const demoLive = () => DEMO ? `<div class="card"><p class="muted" style="margin-top:0">Aperçu seulement : simuler GPSLogger.</p><div class="two" style="gap:8px"><button class="btn ghost grow" data-gps="dhome">À la maison</button><button class="btn ghost grow" data-gps="dhill">Au Relais</button><button class="btn ghost grow" data-gps="dfini">Fini</button><button class="btn ghost grow" data-gps="doff">Arrêté</button></div></div>` : "";
 function demoTrack(k){
   trk = {}; const now = Math.floor(Date.now() / 1000), P = [];
   if(k === "dhome") for(let i = 0; i < 128; i++) P.push([now - (127 - i) * 5, 46.85 + Math.sin(i / 9) * .0004, -71.3 + i * .00002]);
