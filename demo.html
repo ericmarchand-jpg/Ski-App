@@ -237,6 +237,7 @@ button{overflow-wrap:normal}.card.next .btn{flex:none}
 .tmap{display:block;width:100%;margin-top:10px;background:var(--wood);border-radius:10px}.tmap .g{opacity:.35;stroke-width:3}.tmap .g.tk{opacity:1;stroke:var(--sun);stroke-width:5}
 .steps{margin:0;padding-left:1.3em}.steps li{margin:6px 0}
 .rcd{border-top:1px solid var(--line);padding:9px 0}.tl.rcd small{display:block;width:auto;text-align:left;font-size:.86rem}.rcd b{font-size:1.1rem;white-space:nowrap}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;margin-top:12px}
 </style>
 </head>
 <body>
@@ -285,8 +286,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.18", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.19", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.19", ["Skier : avec GPSLogger et la version 5 du script, les positions arrivent en direct et la journée s’enregistre toute seule. Rien à importer."]],
   ["2026-12-31.18", ["Skier › Ma saison : statistiques globales et records.", "Si la localisation est refusée, l’app le dit tout de suite au lieu de rester à zéro."]],
   ["2026-12-31.16", ["Skier, refait au complet et plus simple : on importe GPS Logger, puis on voit descentes, durée, vitesses, pistes et remontées. Le détail est replié.", "Ma saison : les moyennes de toutes tes journées GPS.", "Une attente de plus de 10 minutes compte comme une pause."]],
   ["2026-12-31.15", ["Mêmes symboles que le plan officiel : rond vert, carré bleu, losange noir, double losange noir."]],
@@ -914,6 +916,52 @@ function gpsStop(){ if(!gps.pts.length) return gpsClear();   // rien reçu : rie
 function rewatch(){ if(!gps || !gps.on) return; if(watch !== null) navigator.geolocation.clearWatch(watch); watch = null; lastRx = Date.now(); watchOn(); }
 setInterval(() => { if(gps && gps.on && !document.hidden){ wake(); if(Date.now() - lastRx > 60000) rewatch(); if(Date.now() - (gps.bt || gps.start) > 300000) battery(1); } }, 15000);
 const trList = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="row" style="gap:4px">${TR[k] ? lvl(TR[k]) : ""}<b>×${n}</b></span>`).join("");
+// ===================== GPSLogger en direct =====================
+// Le script reçoit les positions de GPSLogger ; l’app les lit, calcule la journée et l’enregistre toute seule.
+const liveCode = () => { if(!DEMO) return adminCode(); try{ return localStorage.getItem("ski-admin"); }catch(e){ return null; } };
+let trk = {}, trkNext = 0, trkAt = 0, trkBusy = false, trkErr = "", gpsKey = ls.get("ski-gpskey") || "";   // trk : jour -> {pts:[[s depuis 1970, lat, lon]], res}
+async function loadTrack(force){
+  if(scriptV < 5 || !syncUrl() || !liveCode() || trkBusy || (!force && Date.now() - trkAt < 55000)) return;
+  trkBusy = true; trkAt = Date.now();
+  try{
+    const u = syncUrl() + "?code=" + encodeURIComponent(liveCode()) + "&t=" + Date.now();
+    if(!gpsKey){ const k = await (await fetch(u + "&action=gpskey")).json(); if(k.ok){ gpsKey = k.key; ls.set("ski-gpskey", gpsKey); } }
+    const j = await (await fetch(u + "&action=track&from=" + trkNext)).json(); trkAt = Date.now();
+    if(!j.ok) throw new Error(j.error || "Positions indisponibles.");
+    if(j.reset) trk = {};
+    trkNext = j.next; trkErr = ""; addTrack(j.pts); autoSave();
+  }catch(e){ trkErr = navigator.onLine ? e.message : ""; }
+  trkBusy = false; if(tab === "gps" && !touching) renderGps();
+}
+function addTrack(pts){
+  const ch = {}; pts.forEach(p => { const d = iso(new Date(p[0] * 1000)); (trk[d] = trk[d] || {pts: []}).pts.push(p); ch[d] = 1; });
+  Object.keys(ch).forEach(d => {   // les positions gardées hors réseau arrivent en retard : on remet tout en ordre
+    const T = trk[d]; T.pts.sort((a, b) => a[0] - b[0]); T.pts = T.pts.filter((p, i) => !i || p[0] - T.pts[i-1][0] >= 1);
+    T.start = T.pts[0][0] * 1000; T.rel = T.pts.map(p => [p[0] - T.pts[0][0], p[1], p[2]]); T.res = analyse(T.rel); T.last = T.pts[T.pts.length-1][0] * 1000;
+  });
+}
+const trkLive = () => { const T = trk[todayStr()]; return T && Date.now() - T.last < 900000 ? T : null; };
+// Enregistre une journée terminée (plus de position depuis 15 min, ou jour passé), seulement si elle contient plus que ce qui est déjà gardé
+function autoSave(){
+  if(!isAdmin()) return;
+  const seen = ls.json("ski-auto") || {};
+  Object.entries(trk).forEach(([d, T]) => {
+    const r = T.res, n = r.runs.length; if(!n || (d === todayStr() && Date.now() - T.last < 900000)) return;
+    const old = evList().find(e => e.date === d && isRelais(e)) || {}, have = (old.log || []).length;
+    if(n <= have || n <= (seen[d] || 0)) return;
+    const a = new Date(T.start), sh = a.getHours() + a.getMinutes() / 60, eh = sh + r.mins / 60;
+    const op = {type: "eventSave", id: old.id || newId(), date: d, title: old.title || "", place: old.place || "Le Relais", note: old.note || "", ski: old.ski || "", done: true, when: sh >= 15.5 ? "soir" : eh >= 18 ? "mixte" : "jour", runs: n, vert: r.vert, km: r.km, vmax: r.vmax, mins: r.mins, trails: r.trails, lifts: r.lifts, log: toLog(r.runs, T.start)};
+    if(!send(op, `Journée enregistrée par GPSLogger : ${d} · ${pl(n, "descente")}`)){ seen[d] = n; ls.set("ski-auto", JSON.stringify(seen)); ls.set(K.last, JSON.stringify(T.rel)); ls.set("ski-last-day", d); skDay = null; }
+  });
+}
+const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "à l’instant" : m < 60 ? `il y a ${m} min` : `à ${new Date(ms).toLocaleTimeString("fr-CA", {hour: "2-digit", minute: "2-digit"})}`; };
+const confLink = () => { const d = (syncUrl() || "").match(/\/s\/([\w-]+)\/exec/); return gpsKey && d ? `gpslogger://properties/https://script.google.com/macros/s/${d[1]}/exec?action=gpsconf&d=${d[1]}&k=${gpsKey}` : ""; };
+function autoCard(){
+  if(scriptV && scriptV < 5) return `<div class="card"><h2>GPS automatique</h2><p style="margin-bottom:0">Disponible avec la version 5 du script Google.</p></div>`;
+  if(!liveCode()) return `<div class="card"><h2>GPS automatique</h2><p>Connecte-toi comme admin pour recevoir tes positions.</p></div>`;
+  const all = Object.values(trk).sort((a, b) => b.last - a.last), T = all[0], link = confLink();
+  return `<div class="card"><div class="head"><h2>GPS automatique</h2>${T ? `<span class="pill on">Connecté</span>` : `<span class="pill">En attente</span>`}</div><p style="margin:6px 0 0">${T ? `Dernière position reçue ${iso(new Date(T.last)) === todayStr() ? ago(T.last) : "le " + fmtShort(iso(new Date(T.last)))}. ` : ""}Démarre GPSLogger avant de skier : ta journée s’ajoute ici toute seule.</p>${trkErr ? `<p class="muted">${esc(trkErr)}</p>` : ""}${fold("gpsconf", T ? "Réglages de GPSLogger" : "Configurer GPSLogger (une seule fois)", `<ol class="steps"><li>Installe <b>GPSLogger</b> de Mendhak : <a href="https://gpslogger.app/" target="_blank" rel="noopener">gpslogger.app</a>. Ce n’est pas le même que GPS Logger de BasicAirData.</li><li>Ouvre-le une fois et permets la position <b>tout le temps</b>.</li><li>Sur ce téléphone, touche le bouton ci-dessous : il règle tout.</li><li>Dans GPSLogger, touche <b>Start logging</b>, puis reviens ici.</li></ol>${link ? `<a class="btn wide" href="${esc(link)}">Configurer GPSLogger</a>` : `<p class="muted">Chargement du lien…</p>`}<p class="muted">Ce lien contient une clé privée : ne le partage pas.</p>`)}</div>`;
+}
 // Onglet Skier : toutes les données d’une journée GPS, ou les moyennes de la saison
 let skView = "day", skDay = null;
 const PAUSE = 600;   // au-delà de 10 min entre deux montées : une pause, pas l’attente
@@ -963,6 +1011,7 @@ function demoDays(){
 }
 const demoBtn = days => DEMO && !days.length ? `<div class="card"><p style="margin-top:0">Aperçu seulement : remplir l’onglet avec trois journées inventées.</p><button class="btn ghost wide" data-gps="demo">Voir avec un exemple</button></div>` : "";
 function renderGps(){
+  if(scriptV >= 5) loadTrack();
   const el = $("p-gps"); if(gps && !res) res = analyse(gps.pts);
   const live = gps && gps.on, days = gpsDays();
   let H = live ? "" : `<div class="seg">${[["day","Ma journée"],["season","Ma saison"]].map(([k, l]) => `<button data-sk="${k}" aria-pressed="${skView === k}">${l}</button>`).join("")}</div>`;
@@ -977,13 +1026,17 @@ function renderGps(){
     if(n) H += statCards(log, mins, 0, gps.pts); else if(live) H += `<div class="card"><p class="empty">Les données apparaîtront après ta première descente.</p></div>`;
     el.innerHTML = H + gpsState() + (live ? "" : impCard()); return;
   }
-  const e = days.find(x => x.id === skDay) || days[0];
-  H += impCard() + demoBtn(days);
+  const T = !skDay && trkLive(), e = days.find(x => x.id === skDay) || days[0];
+  if(T){
+    const log = toLog(T.res.runs, T.start), n = log.length;
+    el.innerHTML = H + `<div class="card live"><div class="head"><h2>En direct</h2><span class="pill on">GPSLogger</span></div><div class="huge">${n}</div><p style="text-align:center;margin:0 0 6px">descente${n >= 2 ? "s" : ""}</p><p class="muted" style="text-align:center;margin:0">Dernière position ${ago(T.last)}. La journée s’enregistrera toute seule à la fin.</p></div>` + (n ? statCards(log, T.res.mins, 0, T.rel) : `<div class="card"><p class="empty">Les données apparaîtront après ta première descente.</p></div>`); return;
+  }
+  H += autoCard() + demoBtn(days);
   if(e){
     const last = ls.get("ski-last-day") === e.date && ls.json(K.last);
     H += `<div class="card"><div class="head" style="margin:0"><h2>${fmtDate(e.date)}</h2><span class="pill on">Enregistrée</span></div>${days.length >= 2 ? `<label for="skSel">Voir une autre journée</label><select id="skSel">${days.map(x => `<option value="${x.id}"${x.id === e.id ? " selected" : ""}>${fmtDate(x.date)} · ${pl(x.log.length, "descente")}</option>`).join("")}</select>` : ""}</div>` + statCards(e.log, +e.mins || 0, 0, last || null);
   }
-  H += `<div class="card">${fold("appgps", "Enregistrer avec l’app Ski", `<p>Sans GPS Logger, l’app peut suivre ta journée elle-même. L’écran doit rester allumé, en mode poche : si le téléphone se verrouille, le GPS s’arrête.</p><button class="btn ghost wide" data-gps="start">Démarrer ma journée</button>`)}</div>`;
+  H += `<div class="card">${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}${fold("impgpx", "Importer un fichier GPX", `<p>Au besoin, si une journée n’est pas arrivée toute seule.</p><button class="btn ghost wide" data-gps="import">Choisir le fichier GPX</button>`)}${fold("appgps", "Enregistrer avec l’app Ski", `<p>Sans GPS Logger, l’app peut suivre ta journée elle-même. L’écran doit rester allumé, en mode poche : si le téléphone se verrouille, le GPS s’arrête.</p><button class="btn ghost wide" data-gps="start">Démarrer ma journée</button>`)}</div>`;
   el.innerHTML = H;
 }
 const ms = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 >= 1 ? " " + pad(Math.round(s % 60)) : ""}` : `${Math.round(s)} s`;
@@ -1473,13 +1526,13 @@ document.addEventListener("scroll", () => { if(fpInput && !fpInput.isConnected) 
 
 
 // ===================== Démarrage =====================
-async function start(){ render(); loadWx(); await sync(); loadCond(); loadEvents(); }
+async function start(){ render(); loadWx(); await sync(); loadCond(); loadEvents(); loadTrack(); }
 window.addEventListener("online", () => { offline = false; start(); });
 window.addEventListener("offline", renderSync);
 window.addEventListener("resize", () => { vb = null; if(tab === "map" && mapView === "map") paintMap(); });
 window.addEventListener("pagehide", () => saveGps(true));
 document.addEventListener("visibilitychange", () => { if(document.hidden) saveGps(true); else { rewatch(); if($("sheet").hidden) start(); checkUpdate(); } });
-setInterval(() => { if(document.hidden || !$("sheet").hidden) return; if(queue.length || Date.now() - +(ls.get(K.dataAt) || 0) > 120000) sync(); loadCond(); loadWx(); if(tab === "gps" && gps && gps.on) renderGps(); }, 30000);
+setInterval(() => { if(document.hidden || !$("sheet").hidden) return; if(queue.length || Date.now() - +(ls.get(K.dataAt) || 0) > 120000) sync(); loadCond(); loadWx(); loadTrack(); if(tab === "gps" && gps && gps.on) renderGps(); }, 30000);
 if(!DEMO && "serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => { navigator.serviceWorker.register("ski-sw.js").catch(() => {}); });
 if(gps && gps.on) watchOn();
 if(DEMO){
