@@ -250,6 +250,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .dv .card{padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:none}.dv .card:first-of-type{border-top:0}
 
 .mk,.cd em.mk{position:static;font:800 .66rem/1 Barlow,sans-serif;background:var(--sun);color:#1b2430;border-radius:4px;padding:2px 4px;opacity:1}.cal .cd em.mk{position:absolute;left:-3px;right:auto;top:-3px;bottom:auto;padding:2px 3px;font-size:.6rem}
+.evb .md{display:block}
 </style>
 </head>
 <body>
@@ -298,8 +299,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.32", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.33", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.33", ["Équipement : la marque et le modèle sont séparés, dans la liste, la fiche et le formulaire."]],
   ["2026-12-31.32", ["Entretien des skis simplifié : un seul entretien complet (cirage et aiguisage), rappel aux 15 jours de ski.", "Les entretiens sont au calendrier de Mes visites (E)."]],
   ["2026-12-31.30", ["Équipement, refait : l’état des skis en un coup d’œil, avec un bouton Fait pour le cirage et l’aiguisage.", "À vérifier : ce qui manque sur les bottes et les fixations.", "Mon équipement est plus court. Toucher un article montre sa fiche."]],
   ["2026-12-31.29", ["Une visite sans chiffres reste simple : on peut ajouter des infos à la main, plus tard ou jamais.", "Le GPS ne remplace jamais une journée entrée à la main qui est plus complète."]],
@@ -1231,10 +1233,17 @@ function gearTodo(){   // ce qui manque pour la sécurité : semelle des bottes 
   });
   return L.sort((x, y) => (y[3] || 0) - (x[3] || 0));
 }
+// Marque et modèle : rangés dans f (le script les garde tels quels). Anciennes fiches : la marque est reconnue dans le nom.
+const BRANDS = ["Black Crows","Black Diamond","Armada","Atomic","Blizzard","Bollé","Bolle","Dalbello","Dynastar","Elan","Faction","Fischer","Giro","Head","K2","Kästle","Kerma","Komperdell","Lange","Leki","Line","Look","Marker","Nordica","Oakley","Anon","POC","Rossignol","Salomon","Scott","Smith","Stöckli","Tecnica","Tyrolia","Uvex","Völkl","Volkl"];
+function brandOf(g){
+  if(g.f.marque || g.f.modele) return [g.f.marque || "", g.f.modele || ""];
+  const n = g.name || "", b = BRANDS.find(x => (n + " ").toLowerCase().startsWith(x.toLowerCase() + " "));
+  return b ? [n.slice(0, b.length), n.slice(b.length).trim()] : ["", n];
+}
 function gearSheet(id){
   const g = D.gear[id]; if(!g) return;
-  const rows = KIND[g.kind][1].filter(([f]) => g.f[f]).map(([f, l]) => { const u = (l.match(/\((cm|mm|m)\)/) || [])[1]; return `<div class="kv"><span>${u ? l.replace(/ \(.*\)/, "") : l}</span><b>${esc(g.f[f])}${u ? " " + u : ""}</b></div>`; }).join("");
-  sheet(g.name, `<p class="muted" style="margin-top:0">${KIND[g.kind][0]}</p>${rows}${g.note ? `<p style="white-space:pre-wrap">${esc(g.note)}</p>` : ""}${rows || g.note ? "" : `<p class="empty">Aucun détail noté.</p>`}<button class="btn wide" id="gvEdit">Modifier</button>`);
+  const [mq, md] = brandOf(g), rows = [["Marque", mq], ["Modèle", md]].filter(x => x[1]).map(([l, v]) => `<div class="kv"><span>${l}</span><b>${esc(v)}</b></div>`).join("") + KIND[g.kind][1].filter(([f]) => g.f[f]).map(([f, l]) => { const u = (l.match(/\((cm|mm|m)\)/) || [])[1]; return `<div class="kv"><span>${u ? l.replace(/ \(.*\)/, "") : l}</span><b>${esc(g.f[f])}${u ? " " + u : ""}</b></div>`; }).join("");
+  sheet(KIND[g.kind][0], `${rows}${g.note ? `<p style="white-space:pre-wrap">${esc(g.note)}</p>` : ""}${rows || g.note ? "" : `<p class="empty">Aucun détail noté.</p>`}<button class="btn wide" id="gvEdit">Modifier</button>`);
   $("gvEdit").onclick = () => needAdmin(() => gearForm(id));
 }
 function renderGear(){
@@ -1247,7 +1256,7 @@ function renderGear(){
     ${st.map(u => (u.name ? `<h3 style="margin:14px 0 0">${esc(u.name)}</h3>` : "") + row(u)).join("")}
     ${fold("gcare", "Historique et fréquence", `${mt.map(m => `<button class="ev" data-maint="${m.id}"><span class="evb"><b>${careName(m)}</b><small>${fmtDate(m.date)} ${m.date.slice(0,4)}${sk.length > 1 && D.gear[m.gear] ? " · " + esc(D.gear[m.gear].name) : ""}${m.note ? " · " + esc(m.note) : ""}</small></span></button>`).join("") || `<p class="empty">Aucun entretien noté.</p>`}<button class="btn ghost wide" data-every>Rappel aux ${every} jours de ski</button><p class="muted">Cirage et aiguisage ensemble. Plus tôt si tes skis collent, ou s’ils dérapent sur la neige dure.</p><p class="muted" style="margin-bottom:0">Ta passe donne 20 % sur l’entretien complet à l’Atelier du Relais.</p>`)}</div>
     ${todo.length ? `<div class="card"><h2>À vérifier</h2>${todo.map(([id, t, d, bad]) => `<button class="ev" data-gearedit="${id}"><span class="evb"><b${bad ? ' style="color:var(--red)"' : ""}>${t}</b><small>${bad ? d : esc(d)}</small></span></button>`).join("")}</div>` : ""}
-    <div class="card"><h2>Mon équipement</h2>${all.map(g => { const [f, u] = MAIN[g.kind], v = String(g.f[f] || "").replace(/ \(.*\)|,.*confirmer.*/, ""); return `<button class="ev" data-gearview="${g.id}"><span class="evb"><small>${KIND[g.kind][0]}</small><b>${esc(g.name)}</b></span>${v ? `<span class="gm">${g.kind === "fixations" ? "DIN " : ""}${esc(v)}${u}</span>` : ""}</button>`; }).join("") || `<p class="empty">Ajoute tes skis, bottes, fixations, bâtons, casque et lunettes.</p>`}<button class="btn ghost wide" data-gear="">+ Ajouter</button></div>`;
+    <div class="card"><h2>Mon équipement</h2>${all.map(g => { const [f, u] = MAIN[g.kind], [mq, md] = brandOf(g), v = String(g.f[f] || "").replace(/ \(.*\)|,.*confirmer.*/, ""); return `<button class="ev" data-gearview="${g.id}"><span class="evb"><small>${KIND[g.kind][0]}</small><b>${esc(mq || md)}</b>${mq && md ? `<span class="md">${esc(md)}</span>` : ""}</span>${v ? `<span class="gm">${g.kind === "fixations" ? "DIN " : ""}${esc(v)}${u}</span>` : ""}</button>`; }).join("") || `<p class="empty">Ajoute tes skis, bottes, fixations, bâtons, casque et lunettes.</p>`}<button class="btn ghost wide" data-gear="">+ Ajouter</button></div>`;
 }
 
 // ===================== Fiches (formulaires) =====================
@@ -1319,10 +1328,10 @@ function passForm(id){
     () => send({type:"passSave", id:nid, season:V("pSea").trim(), label:V("pLab"), price:V("pPri"), reg:V("pReg"), bought:V("pBuy"), tj:V("pTj"), ts:V("pTs")}, `Passe ${V("pSea")}`), id ? () => send({type:"passDel", id}, `Passe effacée : ${p.season}`) : null);
 }
 function gearForm(id, kind){
-  const g = D.gear[id] || {kind: kind || "skis", f: {}, name: "", note: ""}, nid = id || newId();
+  const g = D.gear[id] || {kind: kind || "skis", f: {}, name: "", note: ""}, nid = id || newId(), [mq, md] = brandOf(g);
   const fields = k => `<div class="two">${KIND[k][1].map(([f, l]) => inp("g_" + f, l, g.f[f], 'type="text" maxlength="40"')).join("")}</div>`;
-  sheet(id ? "Modifier" : "Ajouter de l’équipement", `<label for="gK">Type</label><select id="gK">${Object.entries(KIND).map(([k, [l]]) => `<option value="${k}"${g.kind === k ? " selected" : ""}>${l}</option>`).join("")}</select>${inp("gN", "Marque et modèle", g.name)}<div id="gF">${fields(g.kind)}</div><label for="gT">Note</label><textarea id="gT" maxlength="300">${esc(g.note)}</textarea>`,
-    () => { const k = V("gK"), f = {}; KIND[k][1].forEach(([x]) => { f[x] = V("g_" + x); }); return send({type:"gearSave", id:nid, kind:k, name:V("gN"), f, note:V("gT")}, `Équipement : ${V("gN")}`); }, id ? () => send({type:"gearDel", id}, `Équipement effacé : ${g.name}`) : null);
+  sheet(id ? "Modifier" : "Ajouter de l’équipement", `<label for="gK">Type</label><select id="gK">${Object.entries(KIND).map(([k, [l]]) => `<option value="${k}"${g.kind === k ? " selected" : ""}>${l}</option>`).join("")}</select><div class="two">${inp("gB", "Marque", mq, 'type="text" maxlength="40"')}${inp("gN", "Modèle", md, 'type="text" maxlength="40"')}</div><div id="gF">${fields(g.kind)}</div><label for="gT">Note</label><textarea id="gT" maxlength="300">${esc(g.note)}</textarea>`,
+    () => { const k = V("gK"), f = {marque: V("gB").trim(), modele: V("gN").trim()}, name = [f.marque, f.modele].filter(Boolean).join(" "); KIND[k][1].forEach(([x]) => { f[x] = V("g_" + x); }); return send({type:"gearSave", id:nid, kind:k, name, f, note:V("gT")}, `Équipement : ${name}`); }, id ? () => send({type:"gearDel", id}, `Équipement effacé : ${g.name}`) : null);
   $("gK").onchange = () => { $("gF").innerHTML = fields(V("gK")); };
 }
 function maintForm(id, ski){
