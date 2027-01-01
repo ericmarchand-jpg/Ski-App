@@ -89,7 +89,7 @@ nav .live{color:var(--red)!important}
 .tr.shut .nm b{color:var(--muted);font-weight:500}
 #mapBox{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--wood);height:min(48vh,400px);touch-action:none;user-select:none;-webkit-user-select:none}
 #mapBox svg{width:100%;height:100%;display:block;cursor:grab}
-.mz{display:flex;gap:8px;margin-top:8px}.mz button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--board);color:var(--blue);font:inherit;font-weight:700;cursor:pointer}
+.mz{display:flex;gap:8px;margin-bottom:10px}.mz button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--board);color:var(--blue);font:inherit;font-weight:700;cursor:pointer}
 .mpick{margin-top:8px;background:var(--board);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
 .mpick .nm{flex:1;line-height:1.25}.mpick small{color:var(--muted);display:block}
 .g{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -166,7 +166,7 @@ a{color:var(--blue)}
   .seg{max-width:560px;margin:10px auto 16px}
   .page>select{max-width:280px;margin-bottom:16px}
   #p-map:has(#mapGrid){columns:auto}#mapGrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
-  #mapBox{height:calc(100vh - 310px);min-height:420px}.mz{max-width:320px}
+  #mapBox{height:calc(100vh - 310px);min-height:420px}
   #mapSide{overflow:auto;max-height:calc(100vh - 250px);min-height:460px}#mapSide .card:first-child{margin-top:0}
   .omap{max-height:none}.cd{aspect-ratio:1.25}
   .cd:hover,.ev:hover,.tr:hover,.seg button:hover:not([aria-pressed=true]),nav button:hover{filter:brightness(.96)}
@@ -266,8 +266,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.13", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.14", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.14", ["Carte : Recadrer est au-dessus de la carte."]],
   ["2026-12-31.13", ["Pistes : le nombre de fois skiées n’y est plus. Il reste dans Saison › Mes pistes."]],
   ["2026-12-31.12", ["Carte : un seul bouton, Recadrer. Le zoom se fait avec deux doigts."]],
   ["2026-12-31.11", ["Pistes : filtres au-dessus de la carte, carte plus grande, et noms des pistes ouvertes en dessous.", "Toucher une piste une deuxième fois ferme sa fiche, qui ne cache plus la carte.", "Liste : ouvertes en premier, avec un seul statut."]],
@@ -756,7 +757,7 @@ function renderMap(){
   const el = $("p-map"), seg = `<div class="seg">${[["map","Interactive"],["list","Liste"],["off","Officielle"]].map(([k, l]) => `<button data-map="${k}" aria-pressed="${mapView === k}">${l}</button>`).join("")}</div>`;
   if(mapView === "map"){
     if(!$("mapBox")){
-      el.innerHTML = seg + `<div id="onlyBox"></div><div id="mapGrid"><div><div id="mapBox"><svg role="img" aria-label="Carte interactive des pistes du Relais"></svg></div><div class="mpick" id="mpick" hidden></div><div class="mz"><button data-z="fit">Recadrer</button></div></div><div id="mapSide"></div></div><p class="muted" id="mapNote"></p>`;
+      el.innerHTML = seg + `<div id="onlyBox"></div><div id="mapGrid"><div><div class="mz"><button data-z="fit">Recadrer</button></div><div id="mapBox"><svg role="img" aria-label="Carte interactive des pistes du Relais"></svg></div><div class="mpick" id="mpick" hidden></div></div><div id="mapSide"></div></div><p class="muted" id="mapNote"></p>`;
       mapGestures();
     }
     $("onlyBox").innerHTML = openBox(); $("mapSide").innerHTML = lists(innerWidth < 900);
