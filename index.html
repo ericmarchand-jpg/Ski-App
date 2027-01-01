@@ -67,7 +67,7 @@ nav .live{color:var(--red)!important}
 .seg button[aria-pressed=true]{background:var(--blue);color:var(--on)}
 @media(max-width:400px){nav button{font-size:.66rem}}
 /* chiffres */
-.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
 .num b{display:block;font:800 1.75rem/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .num b{white-space:nowrap}.num b small{font-size:.6em;color:var(--muted)}
 .num span{color:var(--muted);font-size:.82rem;line-height:1.2;display:block}
@@ -110,7 +110,7 @@ th:first-child,td:first-child{text-align:left}td:first-child{white-space:normal;
 @media(max-width:899px){.c-pct{display:none}table{font-size:.86rem}th,td{padding-left:4px;padding-right:4px}th button{padding:0 2px}td:first-child{min-width:112px}.num b{font-size:min(1.75rem,7vw)}}
 tr.no td{color:var(--muted)}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--blue)}.bar.late i{background:var(--red)}
-.tgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.tgrid button{min-height:44px;border:1.5px solid var(--line);border-bottom:4px solid var(--l1);border-radius:9px;background:var(--field);font-weight:700;padding:0;cursor:pointer}.tgrid .l2{border-bottom-color:var(--l2)}.tgrid .l3,.tgrid .l4{border-bottom-color:var(--l3)}.tgrid .on{background:var(--blue);color:var(--on);border-color:var(--blue)}
+.tgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.tgrid button{min-height:44px;border:1.5px solid var(--line);border-bottom:4px solid var(--l1);border-radius:9px;background:var(--field);font-weight:700;padding:0;cursor:pointer}.tgrid .l2{border-bottom-color:var(--l2)}.tgrid .l3,.tgrid .l4{border-bottom-color:var(--l3)}.tgrid .on{background:var(--blue);color:var(--on);border-color:var(--blue)}
 .tgrid{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tgrid.nms{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}.nms button{display:flex;align-items:center;gap:8px;padding:4px 8px;text-align:left;line-height:1.15;font-size:.92rem}.nms button b{min-width:30px}.nms button span{font-weight:500;min-width:0}
 #trMode button{min-height:36px;font-size:.85rem}
@@ -130,7 +130,7 @@ tr.no td{color:var(--muted)}
 .lnk{border:0;background:none;color:var(--blue);text-decoration:underline;min-height:40px;padding:0;cursor:pointer}
 #sheet .seg{background:var(--field)}
 /* calendrier */
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .cal .h{font-size:.75rem;font-weight:700;color:var(--muted)}
 .cd{position:relative;border:0;background:var(--field);border-radius:9px;aspect-ratio:1;font-weight:600;cursor:pointer;padding:0;min-height:40px}
 .cd.off{color:var(--muted);opacity:.55}.cd.tod{box-shadow:inset 0 0 0 2px var(--sun)}.cd.done{background:var(--blue);color:var(--on)}.cd.plan{box-shadow:inset 0 0 0 2px var(--blue);color:var(--blue)}
@@ -200,6 +200,18 @@ a{color:var(--blue)}
 .surf{background:var(--blue);color:var(--on);border-radius:10px;padding:12px 14px;margin:12px 0}.surf span{display:block;font-size:.85rem;opacity:.9}.surf b{display:block;font-size:1.35rem;line-height:1.25}
 .hrs{margin:2px 0 8px}.hrs>b{display:block;font-size:1.7rem;line-height:1.2}.spec{text-align:left;font-size:.95rem;border-left:5px solid var(--sun)}.spec.closed{background:var(--redbg);color:var(--red);border-left-color:var(--red)}
 .wd{border-top:1px solid var(--line);padding-top:12px;margin-top:10px}
+/* S’adapte à tous les écrans : rien ne dépasse à droite, la page ne glisse que de haut en bas */
+html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+@supports(overflow:clip){html,body{overflow-x:clip}}
+body{overflow-wrap:anywhere}
+:where(.card,.card *,.head>*,.row>*,.seg>*,nav>*,header>*,.ovbox *){min-width:0}
+img,input,select,textarea,button{max-width:100%}
+.hr,.lv,.pill,.num b{overflow-wrap:normal}
+.scroll .hr{min-width:52px}
+nav button{overflow:hidden;white-space:nowrap}
+button{overflow-wrap:normal}.card.next .btn{flex:none}
+@media(max-width:430px){nav button{font-size:min(.72rem,2.9vw)}}
+@media(max-width:380px){.seg button{font-size:min(.84rem,4.1vw);padding-left:2px;padding-right:2px}}
 </style>
 </head>
 <body>
@@ -248,8 +260,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.9", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.10", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.10", ["Tous les onglets s’adaptent à la largeur du téléphone : la page ne bouge plus de gauche à droite."]],
   ["2026-12-31.9", ["Météo au sommet : la journée seulement, sans le détail par heure."]],
   ["2026-12-31.7", ["Le Relais : la plage horaire est en gros, et un avertissement annonce les jours fermés ou écourtés des 7 prochains jours.", "Le Relais : l’état de la neige sur les pistes ressort en premier, et la neige tombée est en petit.", "Après la fermeture, l’accueil montre les pistes de jour au lieu de zéro.", "Brancher la feuille : on peut coller le lien complet de l’app."]],
   ["2026-12-31.6", ["Le Relais : la fenêtre du prochain événement est en jaune."]],
