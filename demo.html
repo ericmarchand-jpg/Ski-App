@@ -289,9 +289,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.26", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.27", NEED_SCRIPT = 3;
 const CHANGELOG = [
-  ["2026-12-31.26", ["Rappel d’arrêter GPSLogger à la fin de la journée, en rouge.", "Skier : bouton Ouvrir GPSLogger toujours offert, même sans la bannière."]],
+  ["2026-12-31.27", ["Rappel d’arrêter GPSLogger à la fin de la journée, en rouge.", "Skier : bouton Ouvrir GPSLogger toujours offert, même sans la bannière."]],
   ["2026-12-31.24", ["Rappel de partir GPSLogger, les jours où Le Relais est ouvert. Il disparaît dès que la première position arrive."]],
   ["2026-12-31.23", ["Une attente de plus de 15 minutes au bas des pistes compte comme une pause.", "Skier, en direct : nombre de positions reçues, et si tu es sur les pistes ou non.", "L’ancien suivi GPS par l’app est enlevé : GPSLogger le remplace.", "Le trajet en auto et le temps au stationnement ne comptent pas."]],
   ["2026-12-31.20", ["Skier : bouton pour télécharger GPSLogger directement, et étapes plus claires."]],
@@ -1046,6 +1046,7 @@ function demoTrack(k){
   trk = {}; const now = Math.floor(Date.now() / 1000), P = [];
   if(k === "dhome") for(let i = 0; i < 128; i++) P.push([now - (127 - i) * 5, 46.85 + Math.sin(i / 9) * .0004, -71.3 + i * .00002]);
   if(k === "dhill"){ const L = (ls.json(K.last) || []).slice(0, 700), e = L.length ? L[L.length-1][0] : 0; L.forEach(p => P.push([now - e + p[0], p[1], p[2]])); }
+  if(k === "dfini"){ const L = ls.json(K.last) || [], e = (L.length ? L[L.length-1][0] : 0) + 1500; L.forEach(p => P.push([now - e + p[0], p[1], p[2]])); P.push([now - 20, 46.87, -71.28]); ls.del("ski-stopok"); }
   ls.del("ski-noski"); if(P.length) addTrack(P); skDay = null; render(); window.scrollTo(0, 0);
 }
 const demoBtn = days => DEMO && !days.length ? `<div class="card"><p style="margin-top:0">Aperçu seulement : remplir l’onglet avec trois journées inventées.</p><button class="btn ghost wide" data-gps="demo">Voir avec un exemple</button></div>` : "";
