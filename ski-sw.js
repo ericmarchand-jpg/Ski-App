@@ -26,6 +26,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   if(/(^|\.)script\.google(usercontent)?\.com$/.test(url.hostname) || url.hostname.endsWith("googleusercontent.com")) return;
   const same = url.origin === self.location.origin;
+  if(same && url.pathname.endsWith("/demo.html")) return;   // la démo ne remplace jamais la copie hors ligne de l’app
   const isPage = req.mode === "navigate" || (same && (url.pathname.endsWith("/") || url.pathname.endsWith("index.html")));
   // Ancien nom de la page : on mène à la nouvelle
   if(same && req.mode === "navigate" && url.pathname.endsWith("/ski-index.html")){ e.respondWith(Response.redirect(new URL("./index.html" + url.search, self.registration.scope).href, 302)); return; }

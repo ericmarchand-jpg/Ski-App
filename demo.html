@@ -199,6 +199,7 @@ a{color:var(--blue)}
 [data-theme=dark] .card.next{background:#e8c85c;border-color:#e8c85c}
 .surf{background:var(--blue);color:var(--on);border-radius:10px;padding:12px 14px;margin:12px 0}.surf span{display:block;font-size:.85rem;opacity:.9}.surf b{display:block;font-size:1.35rem;line-height:1.25}
 .hrs{margin:2px 0 8px}.hrs>b{display:block;font-size:1.7rem;line-height:1.2}.spec{text-align:left;font-size:.95rem;border-left:5px solid var(--sun)}.spec.closed{background:var(--redbg);color:var(--red);border-left-color:var(--red)}
+#demoBar{position:sticky;top:0;z-index:30;display:flex;gap:10px;align-items:center;justify-content:center;background:#6b2fa0;color:#fff;padding:7px 12px;font-size:.88rem}#demoBar button{border:1px solid #fff;background:transparent;color:#fff;border-radius:7px;padding:6px 10px;font:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -269,12 +270,15 @@ const CHANGELOG = [
   ["2026-12-30.3", ["Première version en ligne."]],
 ];
 // ===================== Outils =====================
+// Démo (demo.html) : mêmes données au départ, mais rien n’est envoyé à la feuille et tout est rangé à part sur l’appareil.
+const DEMO = /\/demo\.html$/.test(location.pathname), P_ = DEMO ? "demo-" : "";
 const ls = {
-  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
-  set(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } },
-  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
-  json(k){ try{ return JSON.parse(localStorage.getItem(k) || "null"); }catch(e){ return null; } }
+  get(k){ try{ return localStorage.getItem(P_ + k); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(P_ + k, v); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(P_ + k); }catch(e){} },
+  json(k){ try{ return JSON.parse(ls.get(k) || "null"); }catch(e){ return null; } }
 };
+const liveUrl = () => { try{ return localStorage.getItem("ski-url"); }catch(e){ return null; } };
 const K = {url:"ski-url", code:"ski-admin", data:"ski-data", dataAt:"ski-data-at", theme:"ski-theme", queue:"ski-queue", cond:"ski-cond", wx:"ski-wx", gps:"ski-gps", last:"ski-last-track", events:"ski-events"};
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -302,7 +306,7 @@ const URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 // Accepte aussi le lien complet de l’app (…/Ski-App/?s=…)
 const asExec = t => { t = t.trim(); try{ return new URL(t).searchParams.get("s") || t; }catch(e){ return t; } };
 (function(){ const q = new URLSearchParams(location.search).get("s"); if(q && URL_OK.test(q)) ls.set(K.url, q); })();
-const syncUrl = () => ls.get(K.url), adminCode = () => ls.get(K.code), isAdmin = () => !!adminCode();
+const syncUrl = () => ls.get(K.url) || (DEMO ? liveUrl() : null), adminCode = () => DEMO ? "" : ls.get(K.code), isAdmin = () => DEMO || !!adminCode();
 
 // ===================== Données et synchronisation =====================
 // Horaire publié pour 2026-27 (skirelais.com) : [ouverture, fermeture] en heures. null = pas publié ; [] = fermé.
@@ -404,10 +408,11 @@ rebuild();
 function setBase(d){ base = d; ls.set(K.data, JSON.stringify(d)); ls.set(K.dataAt, String(Date.now())); rebuild(); }
 function send(op, desc){
   const err = applyOp(clone(D), op, isAdmin()); if(err) return err;
-  queue.push({op, desc}); ls.set(K.queue, JSON.stringify(queue)); rebuild(); render(); sync();
+  queue.push({op, desc, at: new Date().toISOString()}); ls.set(K.queue, JSON.stringify(queue)); rebuild(); render(); sync();
   return null;
 }
 async function call(body){
+  if(DEMO && body) return {ok:false, error:"Démo : rien n’est envoyé."};
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
   try{ const r = await fetch(syncUrl() + (body ? "" : "?action=get&t=" + Date.now()), body ? {method:"POST", body:JSON.stringify(body), signal:ctl.signal} : {signal:ctl.signal}); return await r.json(); }
   finally{ clearTimeout(t); }
@@ -420,7 +425,7 @@ async function sync(){
     oldScript = !(j.v >= NEED_SCRIPT); scriptV = j.v || 0; srvErr = j.ok ? "" : j.error || "Erreur du script.";
     if(j.ok) setBase(j.data);
     needLogin = !!queue.length && !isAdmin();
-    while(queue.length && !oldScript && !srvErr && !needLogin){
+    while(!DEMO && queue.length && !oldScript && !srvErr && !needLogin){
       const q = queue[0]; j = await call({op:q.op, desc:q.desc, who:"Eric", code:adminCode() || ""});
       if(j.needAdmin){ ls.del(K.code); needLogin = true; break; }   // code changé dans le script : on garde la file
       if(!j.ok && !j.data){ srvErr = j.error || "Erreur du script."; break; }   // rien n’a été écrit : on garde la file
@@ -433,7 +438,7 @@ async function sync(){
 let toastT = 0;
 function toast(t){ const el = $("syncState"); el.textContent = t; el.style.color = "var(--red)"; clearTimeout(toastT); toastT = setTimeout(() => { el.style.color = ""; renderSync(); }, 5000); }
 function renderSync(){
-  const off = offline || !navigator.onLine, at = +(ls.get(K.dataAt) || 0), n = queue.length, bar = $("offBar");
+  const off = offline || !navigator.onLine, at = +(ls.get(K.dataAt) || 0), n = DEMO ? 0 : queue.length, bar = $("offBar");
   const wait = n ? ` · ${pl(n, "changement")} à envoyer` : "";
   const msg = oldScript && !off ? "Le script Google n’est pas à jour : colle le nouveau ski-Code.gs et déploie une nouvelle version." + (n ? " Tes changements sont gardés ici en attendant." : "")
     : needLogin && !off ? "Connecte-toi comme admin pour envoyer " + pl(n, "changement") + " en attente." : srvErr && !off ? srvErr : off ? "Hors ligne" + (at ? " · données du " + new Date(at).toLocaleString("fr-CA", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"}) : "") + wait : "";
@@ -1111,7 +1116,7 @@ function loginSheet(then){
 }
 function logout(){ ls.del(K.code); ls.del("ski-ntfy"); logData = []; closeSheet(); if(tab === "log") tab = "home"; render(); }
 function adminSheet(){
-  const link = location.origin + location.pathname + "?s=" + encodeURIComponent(syncUrl()), on = !D.settings.alertsOff, top = ls.get("ski-ntfy");
+  const link = location.origin + location.pathname.replace(/demo\.html$/, "") + "?s=" + encodeURIComponent(syncUrl()), on = !D.settings.alertsOff, top = ls.get("ski-ntfy");
   sheet("Admin", `<h3>Lien de l’app</h3><p>Pour ton cellulaire, ou quelqu’un à qui tu veux montrer ton agenda. Sans ton code admin, on peut seulement regarder.</p>
     <input id="shareLink" readonly value="${esc(link)}" aria-label="Lien de l’app"><button class="btn wide" id="copyLink">Copier le lien</button>
     <div class="qr"><b>Ou scanne ce code QR</b><div style="margin-top:8px">${qrSvg(link)}</div></div>
@@ -1135,7 +1140,9 @@ function versionSheet(){
 let logData = [], logMode = null, logSel = new Set(), logMsg = "", logF = "", logT = "", logAt = 0;
 const logKey = r => [r.date, r.who, r.desc].join("\u0001"), rangeN = () => { const [a, b] = logF <= logT ? [logF, logT] : [logT, logF]; return logData.filter(r => { const d = iso(new Date(r.date)); return d >= a && d <= b; }).length; };
 async function loadLog(){
-  logAt = Date.now(); if(!logData.length) logMsg = "Chargement…"; renderLog();
+  logAt = Date.now();
+  if(DEMO){ logData = queue.map(q => ({date: q.at, who: "Démo", desc: q.desc || ""})).reverse(); logMsg = ""; return renderLog(); }
+  if(!logData.length) logMsg = "Chargement…"; renderLog();
   try{ const j = await (await fetch(syncUrl() + "?action=log&code=" + encodeURIComponent(adminCode() || "") + "&t=" + Date.now())).json(); if(j.ok){ logData = j.log || []; if(logMsg === "Chargement…") logMsg = ""; const k = new Set(logData.map(logKey)); logSel.forEach(x => { if(!k.has(x)) logSel.delete(x); }); } else logMsg = j.error || "Impossible de lire le journal."; }
   catch(e){ logMsg = "Pas de connexion. Réessaie plus tard."; }
   renderLog();
@@ -1366,10 +1373,14 @@ window.addEventListener("resize", () => { vb = null; if(tab === "map" && mapView
 window.addEventListener("pagehide", () => saveGps(true));
 document.addEventListener("visibilitychange", () => { if(document.hidden) saveGps(true); else { rewatch(); if($("sheet").hidden) start(); checkUpdate(); } });
 setInterval(() => { if(document.hidden || !$("sheet").hidden) return; if(queue.length || Date.now() - +(ls.get(K.dataAt) || 0) > 120000) sync(); loadCond(); loadWx(); if(tab === "gps" && gps && gps.on) renderGps(); }, 30000);
-if("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => { navigator.serviceWorker.register("ski-sw.js").catch(() => {}); });
+if(!DEMO && "serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => { navigator.serviceWorker.register("ski-sw.js").catch(() => {}); });
 if(gps && gps.on) watchOn();
-// Page d’aperçu (apercu.html) : se recharge seule dès qu’une nouvelle version est publiée
-if(/\/apercu\.html$/.test(location.pathname)){ document.title = "Aperçu Ski"; $("verBtn").textContent = "APERÇU · " + $("verBtn").textContent; setInterval(() => { if(!document.hidden) checkUpdate(true); }, 8000); }
+if(DEMO){
+  document.title = "Démo Ski"; $("verBtn").textContent = "DÉMO · " + $("verBtn").textContent;
+  const b = document.createElement("div"); b.id = "demoBar"; b.innerHTML = `<span><b>DÉMO</b> · rien ne change dans la vraie app</span><button type="button">Recommencer</button>`; document.body.prepend(b);
+  b.querySelector("button").onclick = () => { if(!confirm("Effacer les essais de la démo et repartir des vraies données ?")) return; queue = []; gps = null; [K.queue, K.gps, K.last, K.data].forEach(ls.del); location.reload(); };
+  // Se recharge seule dès qu’une nouvelle version est publiée
+  setInterval(() => { if(!document.hidden) checkUpdate(true); }, 8000); }
 start(); importLink(); checkUpdate(true);
 </script>
 </body>
