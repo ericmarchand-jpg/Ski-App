@@ -129,7 +129,7 @@ tr.no td{color:var(--muted)}
 .fold summary::-webkit-details-marker{display:none}.fold summary::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:0 6px 4px 12px}.fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
 .fold>div{padding:4px 0 8px}
 .step{display:grid;grid-template-columns:60px 1fr 60px 60px;gap:8px}.step output{display:grid;place-items:center;font:800 1.7rem "Barlow Condensed",sans-serif;min-height:56px;background:var(--field);border-radius:10px}.step .btn:last-child{font-size:1.1rem}.step .btn{font-size:1.6rem;padding:0}
-.leg{display:flex;gap:16px;margin-top:10px;font-size:.85rem;color:var(--muted)}.leg span{display:flex;align-items:center;gap:6px}.leg i.cd{position:static;width:16px;height:16px;min-height:0;aspect-ratio:auto;border-radius:5px;background:var(--field)}.leg i.cd.done{background:var(--blue)}
+.leg{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:.85rem;color:var(--muted)}.leg span{display:flex;align-items:center;gap:6px}.leg i.cd{position:static;width:16px;height:16px;min-height:0;aspect-ratio:auto;border-radius:5px;background:var(--field)}.leg i.cd.done{background:var(--blue)}
 .lnk{border:0;background:none;color:var(--blue);text-decoration:underline;min-height:40px;padding:0;cursor:pointer}
 #sheet .seg{background:var(--field)}
 /* calendrier */
@@ -248,6 +248,8 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .pline{display:block;width:100%;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .cal .cd{position:relative}.cal .cd small{position:absolute;right:4px;bottom:2px;font-size:.62rem;font-weight:700;opacity:.85}
 .dv .card{padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:none}.dv .card:first-of-type{border-top:0}
+
+.mk,.cd em.mk{position:static;font:800 .66rem/1 Barlow,sans-serif;background:var(--sun);color:#1b2430;border-radius:4px;padding:2px 4px;opacity:1}.cal .cd em.mk{position:absolute;left:-3px;right:auto;top:-3px;bottom:auto;padding:2px 3px;font-size:.6rem}
 </style>
 </head>
 <body>
@@ -296,8 +298,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.30", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.31", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.31", ["Mes visites : le cirage (C) et l’aiguisage (A) sont au calendrier, avec la date du dernier et ce qui reste.", "Fréquence de départ : cirage aux 5 jours de ski, aiguisage aux 10."]],
   ["2026-12-31.30", ["Équipement, refait : l’état des skis en un coup d’œil, avec un bouton Fait pour le cirage et l’aiguisage.", "À vérifier : ce qui manque sur les bottes et les fixations.", "Mon équipement est plus court. Toucher un article montre sa fiche."]],
   ["2026-12-31.29", ["Une visite sans chiffres reste simple : on peut ajouter des infos à la main, plus tard ou jamais.", "Le GPS ne remplace jamais une journée entrée à la main qui est plus complète."]],
   ["2026-12-31.28", ["Saison, refait au complet : mes visites et ma passe.", "Toucher une visite montre son bilan, avec les statistiques de Skier. Le formulaire s’ouvre avec Modifier.", "Ma passe : forfait, rentabilité et avantages.", "Les pistes à essayer sont dans Skier › Ma saison."]],
@@ -1150,6 +1153,9 @@ function passCalc(p){
 const passBar = (p, c) => p.tj ? `<h3 style="margin-top:14px">${c.ok ? `Passe rentabilisée, ${money(c.val - p.price)} d’avance 🎉` : `Encore ${pl(c.left, "journée")} pour rentabiliser ta passe`}</h3><div class="bar" style="height:12px"><i style="width:${Math.min(100, c.val / p.price * 100)}%"></i></div>` : "";
 const dayBits = e => [e.when === "soir" ? "Soir" : e.when === "mixte" ? "Jour et soir" : "Jour", e.runs ? pl(e.runs, "descente") : "", e.vert ? nf((e.log || []).length ? sum(e.log, "z") : e.vert) + " m" : "", e.vmax ? "max " + e.vmax + " km/h" : ""].filter(Boolean).join(" · ");
 // Bilan d’une visite : tout ce qu’on sait de la journée ; le formulaire s’ouvre seulement avec Modifier
+const maintOn = d => Object.values(D.maint).filter(m => m.date === d).reduce((a, m) => ({wax: a.wax || m.wax, edge: a.edge || m.edge}), {wax: false, edge: false});
+const maintRows = d => Object.entries(D.maint).filter(([, m]) => m.date === d).map(([id, m]) => `<button class="ev" data-mday="${id}"><span class="evb"><b>${careName(m)}</b><small>Entretien des skis${m.note ? " · " + esc(m.note) : ""}</small></span></button>`).join("");
+const bindMaint = () => $("shBody").querySelectorAll("[data-mday]").forEach(b => { b.onclick = () => needAdmin(() => maintForm(b.dataset.mday)); });
 function dayView(e){
   const log = e.log || [], p = passOf(seasonOf(e.date)), val = p && p.tj && isRelais(e) ? ticketVal(e, p) : 0, tr = Object.entries(e.trails || {}).filter(([k]) => TR[k]).sort((x, y) => y[1] - x[1]), li = Object.entries(e.lifts || {}).filter(([k]) => LI[k]).sort((x, y) => y[1] - x[1]);
   let H = `<p class="muted" style="margin:0 0 4px">${[e.title, isRelais(e) ? "Le Relais" : e.place, e.when === "soir" ? "Soir" : e.when === "mixte" ? "Jour et soir" : "Jour"].filter(Boolean).map(esc).join(" · ")}</p>`;
@@ -1162,8 +1168,8 @@ function dayView(e){
   }
   if(e.note) H += `<div class="card"><h2>Note</h2><p style="white-space:pre-wrap;margin:6px 0 0">${esc(e.note)}</p></div>`;
   if(val) H += `<p class="muted" style="text-align:center">Cette visite aurait coûté ${money(val)} en billet.</p>`;
-  sheet(fmtDate(e.date), `<div class="dv">${H}</div><button class="btn ${log.length || (e.runs && tr.length) ? "ghost " : ""}wide" id="dvEdit">${log.length || (e.runs && tr.length) ? "Modifier cette journée" : "Ajouter des infos"}</button>`);
-  $("dvEdit").onclick = () => needAdmin(() => dayForm({id: e.id, ...D.events[e.id]}));
+  sheet(fmtDate(e.date), `<div class="dv">${H}</div>${maintRows(e.date)}<button class="btn ${log.length || (e.runs && tr.length) ? "ghost " : ""}wide" id="dvEdit">${log.length || (e.runs && tr.length) ? "Modifier cette journée" : "Ajouter des infos"}</button>`);
+  bindMaint(); $("dvEdit").onclick = () => needAdmin(() => dayForm({id: e.id, ...D.events[e.id]}));
 }
 function renderSeason(){
   const el = $("p-season"), vs = visits(season), S = seasons(), t = todayStr(); if(seaView === "tbl") seaView = "cal";
@@ -1174,8 +1180,8 @@ function renderSeason(){
     const all = evList(), by = {}, p = season !== "all" && passOf(season), pc = p && passCalc(p); all.forEach(e => { (by[e.date] = by[e.date] || []).push(e); });
     H += `<div class="card"><div class="nums">${num(days, days >= 2 ? "visites" : "visite")}${num(runs ? nf(runs) : "–", "descente" + (runs >= 2 ? "s" : "") + (vs.some(e => !e.runs) ? " notée" + (runs >= 2 ? "s" : "") : ""))}${num(p && days ? money(p.price / days) : "–", "par visite")}</div>${p ? `<button class="pline" data-sea="pass">${passBar(p, pc)}</button>` : ""}</div>`;
     const st = new Date(calY, calM, 1).getDay(), n = new Date(calY, calM + 1, 0).getDate(); let c = ["D","L","M","M","J","V","S"].map(x => `<div class="h">${x}</div>`).join("") + "<div></div>".repeat(st);
-    for(let d = 1; d <= n; d++){ const s = `${calY}-${pad(calM+1)}-${pad(d)}`, e = by[s], dn = e && e.find(isDone); c += `<button class="cd${dn ? " done" : e ? " plan" : ""}${s === t ? " tod" : ""}" data-day="${s}" aria-label="${fmtDate(s)}${dn ? ", skié" : e ? ", prévu" : ""}">${d}${dn && dn.runs ? `<small>${dn.runs}</small>` : ""}</button>`; }
-    H += `<div class="card"><div class="head"><button class="btn ghost sm" data-cal="-1" aria-label="Mois précédent">‹</button><h2 style="text-transform:capitalize">${MOIS[calM]} ${calY}</h2><button class="btn ghost sm" data-cal="1" aria-label="Mois suivant">›</button></div><div class="cal">${c}</div><div class="leg"><span><i class="cd done"></i>Skié</span><span><i class="cd plan"></i>Prévu</span><span><i class="cd tod"></i>Aujourd’hui</span></div><p class="muted" style="margin:10px 0 0">Touche une visite pour son bilan, ou une date vide pour l’ajouter.</p></div>`;
+    for(let d = 1; d <= n; d++){ const s = `${calY}-${pad(calM+1)}-${pad(d)}`, e = by[s], dn = e && e.find(isDone), mk = maintOn(s), ml = [mk.wax && "C", mk.edge && "A"].filter(Boolean).join("+"); c += `<button class="cd${dn ? " done" : e ? " plan" : ""}${s === t ? " tod" : ""}" data-day="${s}" aria-label="${fmtDate(s)}${dn ? ", skié" : e ? ", prévu" : ""}${ml ? ", " + careName(mk).toLowerCase() : ""}">${d}${ml ? `<em class="mk">${ml}</em>` : ""}${dn && dn.runs ? `<small>${dn.runs}</small>` : ""}</button>`; }
+    H += `<div class="card"><div class="head"><button class="btn ghost sm" data-cal="-1" aria-label="Mois précédent">‹</button><h2 style="text-transform:capitalize">${MOIS[calM]} ${calY}</h2><button class="btn ghost sm" data-cal="1" aria-label="Mois suivant">›</button></div><div class="cal">${c}</div><div class="leg"><span><i class="cd done"></i>Skié</span><span><i class="cd plan"></i>Prévu</span><span><i class="cd tod"></i>Aujourd’hui</span><span><em class="mk">C</em>Cirage</span><span><em class="mk">A</em>Aiguisage</span></div><p class="muted" style="margin:10px 0 0">Touche une visite pour son bilan, ou une date vide pour l’ajouter.</p>${["wax", "edge"].map(k => { const sk = gearList("skis"), L = (sk.length > 1 ? sk.map(x => x.id) : [""]).map(x => care(x, k)).sort((a, b) => a.left - b.left)[0]; return `<button class="ev" data-gocare><span class="evb"><b>Dernier ${k === "wax" ? "cirage" : "aiguisage"}</b><small>${L.last ? fmtDate(L.last) : "Aucun noté"}</small></span><span class="pill ${L.left <= 0 ? "off" : L.left === 1 ? "warn" : "on"}">${L.left <= 0 ? "À faire" : "Encore " + pl(L.left, "jour")}</span></button>`; }).join("")}</div>`;
     if(days){
       const log = vs.flatMap(e => e.log || []), km = sum(vs, "km"), w = logSum(log).wait, did = trailStats(vs).filter(r => r.n).length;
       H += `<div class="card"><h2>Ma saison en chiffres</h2><div class="nums" style="margin-top:12px">${num(nf(sum(vs, "vert")) + "<small> m</small>", "dénivelé")}${num(sum(vs, "mins") ? hm(sum(vs, "mins")) : "–", "temps de ski")}${num((Math.max(0, ...vs.map(e => +e.vmax || 0)) || "–") + "<small> km/h</small>", "vitesse max")}${num(nf(km, 1) + "<small> km</small>", "en descente")}${num(`${did}<small>/${TRAILS.length}</small>`, "pistes essayées")}${num(w === null ? "–" : ms(w), "attente moy.")}</div><button class="btn ghost wide" data-gosk="1">Toutes mes statistiques</button></div>`;
@@ -1203,7 +1209,7 @@ function renderSeason(){
 const KIND = {skis:["Skis",[["long","Longueur (cm)"],["patin","Largeur au patin (mm)"],["rayon","Rayon (m)"],["annee","Année"]]], bottes:["Bottes",[["mondo","Grandeur (mondopoint)"],["semelle","Longueur de semelle (mm)"],["flex","Flex"],["annee","Année"]]], fixations:["Fixations",[["din","Réglage DIN"],["semelle","Semelle réglée (mm)"],["verif","Dernière vérification"]]], batons:["Bâtons",[["long","Longueur (cm)"]]], casque:["Casque",[["taille","Taille"],["annee","Année d’achat"]]], lunettes:["Lunettes",[["taille","Taille"],["lentille","Lentille (temps couvert, soleil…)"]]], autre:["Autre",[["taille","Taille"]]]};
 const gearList = k => Object.entries(D.gear).map(([id, g]) => ({id, ...g})).filter(g => !k || g.kind === k);
 function care(ski, kind){   // entretien : nombre de jours skiés depuis la dernière fois
-  const every = D.settings[kind + "Every"] || (kind === "wax" ? 5 : 8), one = gearList("skis").length <= 1;
+  const every = D.settings[kind + "Every"] || (kind === "wax" ? 5 : 10), one = gearList("skis").length <= 1;
   const ms = Object.values(D.maint).filter(m => m[kind] && (one || !ski || m.gear === ski)).map(m => m.date).sort(), last = ms[ms.length - 1] || "";
   const v = visits().filter(e => (one || !ski || e.ski === ski)), used = skiDays(v.filter(e => e.date >= last)), left = every - used;   // l’entretien se fait avant de skier
   const cur = visits(seasonOf(todayStr())); let when = "";
@@ -1239,7 +1245,7 @@ function renderGear(){
   const mt = Object.entries(D.maint).map(([id, m]) => ({id, ...m})).sort((a, b) => b.date.localeCompare(a.date)), todo = gearTodo(), all = Object.keys(KIND).flatMap(k => gearList(k));
   $("p-gear").innerHTML = `<div class="card"><p class="rdy ${due.length ? "no" : "ok"}">${due.length ? due.map(k => NM[k]).join(" et ").replace("et Aig", "et aig") + " à faire" : "Entretien à jour"}</p>${!due.length && soon === 1 ? `<p class="muted" style="margin:0">Entretien à prévoir après ta prochaine journée.</p>` : ""}
     ${st.map(u => (u.name ? `<h3 style="margin:14px 0 0">${esc(u.name)}</h3>` : "") + row(u)).join("")}
-    ${fold("gcare", "Historique et fréquence", `${mt.map(m => `<button class="ev" data-maint="${m.id}"><span class="evb"><b>${careName(m)}</b><small>${fmtDate(m.date)} ${m.date.slice(0,4)}${sk.length > 1 && D.gear[m.gear] ? " · " + esc(D.gear[m.gear].name) : ""}${m.note ? " · " + esc(m.note) : ""}</small></span></button>`).join("") || `<p class="empty">Aucun entretien noté.</p>`}<button class="btn ghost wide" data-every>Cirage aux ${D.settings.waxEvery || 5} jours, aiguisage aux ${D.settings.edgeEvery || 8}</button><p class="muted" style="margin-bottom:0">Ta passe donne 20 % sur l’entretien complet à l’Atelier du Relais.</p>`)}</div>
+    ${fold("gcare", "Historique et fréquence", `${mt.map(m => `<button class="ev" data-maint="${m.id}"><span class="evb"><b>${careName(m)}</b><small>${fmtDate(m.date)} ${m.date.slice(0,4)}${sk.length > 1 && D.gear[m.gear] ? " · " + esc(D.gear[m.gear].name) : ""}${m.note ? " · " + esc(m.note) : ""}</small></span></button>`).join("") || `<p class="empty">Aucun entretien noté.</p>`}<button class="btn ghost wide" data-every>Cirage aux ${D.settings.waxEvery || 5} jours, aiguisage aux ${D.settings.edgeEvery || 10}</button><p class="muted">Plus tôt si tes skis collent ou si la semelle blanchit (cirage), ou s’ils dérapent sur la neige dure (aiguisage).</p><p class="muted" style="margin-bottom:0">Ta passe donne 20 % sur l’entretien complet à l’Atelier du Relais.</p>`)}</div>
     ${todo.length ? `<div class="card"><h2>À vérifier</h2>${todo.map(([id, t, d, bad]) => `<button class="ev" data-gearedit="${id}"><span class="evb"><b${bad ? ' style="color:var(--red)"' : ""}>${t}</b><small>${bad ? d : esc(d)}</small></span></button>`).join("")}</div>` : ""}
     <div class="card"><h2>Mon équipement</h2>${all.map(g => { const [f, u] = MAIN[g.kind], v = String(g.f[f] || "").replace(/ \(.*\)|,.*confirmer.*/, ""); return `<button class="ev" data-gearview="${g.id}"><span class="evb"><small>${KIND[g.kind][0]}</small><b>${esc(g.name)}</b></span>${v ? `<span class="gm">${g.kind === "fixations" ? "DIN " : ""}${esc(v)}${u}</span>` : ""}</button>`; }).join("") || `<p class="empty">Ajoute tes skis, bottes, fixations, bâtons, casque et lunettes.</p>`}<button class="btn ghost wide" data-gear="">+ Ajouter</button></div>`;
 }
@@ -1325,7 +1331,7 @@ function maintForm(id, ski){
   sheet(id ? "Modifier l’entretien" : "Noter un entretien", `${inp("mD", "Date", m.date, `type="date" max="${todayStr()}"`)}<label class="chk"><input type="checkbox" id="mW"${m.wax ? " checked" : ""}>Cirage</label><label class="chk"><input type="checkbox" id="mE"${m.edge ? " checked" : ""}>Aiguisage</label>${sk.length > 1 ? `<label for="mG">Skis</label><select id="mG">${sk.map(s => `<option value="${s.id}"${m.gear === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>` : ""}${inp("mN", "Note (cire, endroit, prix…)", m.note)}<p class="muted">Un entretien compte comme fait avant de skier ce jour-là.</p>`,
     () => send({type:"maintSave", id:nid, date:V("mD"), wax:$("mW").checked, edge:$("mE").checked, gear: sk.length > 1 ? V("mG") : sk[0] ? sk[0].id : "", note:V("mN")}, `Entretien : ${V("mD")}`), id ? () => send({type:"maintDel", id}, `Entretien effacé : ${m.date}`) : null);
 }
-function everyForm(){ sheet("Fréquence d’entretien", `<div class="two">${inp("eW", "Cirage, aux … jours", D.settings.waxEvery || 5, NUM)}${inp("eE", "Aiguisage, aux … jours", D.settings.edgeEvery || 8, NUM)}</div><p class="muted">5 et 8 jours sont des valeurs de départ. Neige artificielle ou glacée : raccourcis-les.</p>`, () => send({type:"setSave", waxEvery:V("eW"), edgeEvery:V("eE")}, "Fréquence d’entretien")); }
+function everyForm(){ sheet("Fréquence d’entretien", `<div class="two">${inp("eW", "Cirage, aux … jours", D.settings.waxEvery || 5, NUM)}${inp("eE", "Aiguisage, aux … jours", D.settings.edgeEvery || 10, NUM)}</div><p class="muted">5 et 10 jours conviennent à un skieur récréatif. Beaucoup de neige dure ou glacée : essaie 4 et 8.</p>`, () => send({type:"setSave", waxEvery:V("eW"), edgeEvery:V("eE")}, "Fréquence d’entretien")); }
 // ===================== Administrateur (même modèle que Hockey du dimanche) =====================
 const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>', EYEOFF = EYE.replace("</svg>", '<path d="M4 20L20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
 const LOCK = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -1474,12 +1480,12 @@ $("app").addEventListener("click", e => {
   else if(d.sea){ seaView = d.sea; render(); }
   else if(d.more){ allDays = !allDays; render(); }
   else if(d.cal){ const x = new Date(calY, calM + +d.cal, 1); calY = x.getFullYear(); calM = x.getMonth(); render(); }
-  else if(d.day){ const ev = evList().filter(x => x.date === d.day), dn = ev.find(isDone); if(dn) dayView(dn); else needAdmin(() => dayForm(ev[0] || {date: d.day})); }
+  else if(d.day){ const ev = evList().filter(x => x.date === d.day), dn = ev.find(isDone); if(dn) dayView(dn); else if(!ev.length && maintRows(d.day)){ sheet(fmtDate(d.day), `${maintRows(d.day)}<button class="btn ghost wide" id="mdAdd">Ajouter une visite ce jour-là</button>`); bindMaint(); $("mdAdd").onclick = () => needAdmin(() => dayForm({date: d.day})); } else needAdmin(() => dayForm(ev[0] || {date: d.day})); }
   else if(d.add) needAdmin(() => dayForm(evList().some(x => x.date === d.add) ? {} : {date: d.add}));
   else if(d.gosk){ tab = "gps"; skView = "season"; render(); window.scrollTo(0, 0); }
   else if(d.lg) logClick(d.lg);
   else if(d.ev){ const e = {id: d.ev, ...D.events[d.ev]}; if(isDone(e)) dayView(e); else needAdmin(() => dayForm(e)); }
-  else if(d.pass !== undefined) needAdmin(() => passForm(d.pass)); else if(d.gear !== undefined) needAdmin(() => gearForm(d.gear)); else if(d.maint !== undefined) needAdmin(() => maintForm(d.maint, d.ski)); else if(d.gearview !== undefined) gearSheet(d.gearview); else if(d.gearedit !== undefined) needAdmin(() => gearForm(d.gearedit)); else if(d.every !== undefined) needAdmin(everyForm);
+  else if(d.pass !== undefined) needAdmin(() => passForm(d.pass)); else if(d.gear !== undefined) needAdmin(() => gearForm(d.gear)); else if(d.maint !== undefined) needAdmin(() => maintForm(d.maint, d.ski)); else if(d.gearview !== undefined) gearSheet(d.gearview); else if(d.gearedit !== undefined) needAdmin(() => gearForm(d.gearedit)); else if(d.every !== undefined) needAdmin(everyForm); else if(d.gocare !== undefined) go("gear");
 });
 $("app").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.fold; if(k) opened[k] = e.target.open; }, true);
 $("app").addEventListener("change", async e => {
