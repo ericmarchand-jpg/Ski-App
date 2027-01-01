@@ -306,8 +306,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2027-01-01.38", NEED_SCRIPT = 3;
+const APP_VERSION = "2027-01-01.39", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2027-01-01.39", ["La journée s’inscrit toute seule au calendrier dès que le GPS te voit à la station. Les descentes s’ajoutent ensuite.", "Tes corrections à la main restent, même si le GPS ajoute d’autres descentes. Une journée effacée ne revient pas."]],
   ["2027-01-01.38", ["Le calendrier pour choisir une date est maintenant en français, partout dans l’app."]],
   ["2027-01-01.37", ["Dans l’aperçu seulement, pour l’instant :", "Plusieurs stations : Le Relais, Stoneham et Vallée du Parc. Le choix est en haut du premier onglet, et les autres onglets suivent.", "Stoneham et Vallée du Parc ont les mêmes cartes que Le Relais : pistes ouvertes de jour et de soir, neige, horaire, événements, carte interactive et carte officielle.", "Stoneham : pistes et remontées reconnues par GPS.", "Mes visites : le calendrier montre toutes tes stations. La passe compte seulement Le Relais."]],
   ["2026-12-31.34", ["Équipement : un article « Autre » porte le nom que tu veux (Manteau, Gants…), avec deux infos libres à nommer toi-même."]],
@@ -1120,18 +1121,47 @@ function addTrack(pts){
   });
 }
 const trkLive = () => { const T = trk[todayStr()]; return T && Date.now() - T.last < 900000 ? T : null; };
-// Enregistre une journée terminée (plus de position depuis 15 min, ou jour passé), seulement si elle contient plus que ce qui est déjà gardé
+// La journée entre au calendrier dès l’arrivée à la station. Les descentes s’ajoutent ensuite, 15 min après la dernière position (ou le lendemain).
+// Ce qui a été corrigé à la main reste : on ajoute seulement les nouvelles descentes à la correction.
+const GPSID = d => "gps" + (HERE_R ? "" : SK.slice(0, 3)) + d.replace(/-/g, "");
+function arrived(T){   // au moins 3 minutes près de la station
+  let a = 0, n = 0; for(const p of T.pts){ const near = GEO.length ? locate(toXY(p[1], p[2])).best < 500 : Math.hypot((p[1] - STN.lat) * 111.2, (p[2] - STN.lon) * 76) < 1.5; if(!near) continue; a = a || p[0]; if(++n >= 5 && p[0] - a >= 180) return true; }
+  return false;
+}
+const cnt = (log, f) => log.reduce((o, x) => { String(x[f] || "").split("+").filter(Boolean).forEach(k => { o[k] = (o[k] || 0) + 1; }); return o; }, {});
+const logSpan = L => { if(!L.length) return 0; const m = x => +x.h.slice(0, 2) * 60 + +x.h.slice(3) , e = L[L.length-1]; return Math.round(m(e) + e.s / 60 - m(L[0]) + (L[0].m || 0) / 60); };
+const whenOf = (T, mins) => { const a = new Date(T.start), sh = a.getHours() + a.getMinutes() / 60; return sh >= 15.5 ? "soir" : sh + mins / 60 >= 18 ? "mixte" : "jour"; };
+function mergeGps(old, r, log, T){
+  const L0 = old.log || [], S = (L, k) => L.reduce((t, x) => t + (+x[k] || 0), 0), same = (x, y, e) => [...new Set([...Object.keys(x), ...Object.keys(y)])].every(k => Math.abs((x[k] || 0) - (y[k] || 0)) <= e);
+  const auto = {runs: r.runs.length, vert: r.vert, km: r.km, vmax: r.vmax, mins: r.mins, trails: r.trails, lifts: r.lifts};
+  if(!L0.length) return auto;
+  const tm = same(old.trails || {}, cnt(L0, "p"), 0), lm = same(old.lifts || {}, cnt(L0, "l"), 1), rm = +old.runs === L0.length, mm = Math.abs((+old.mins || 0) - logSpan(L0)) <= 6;
+  if(tm && lm && rm && mm) return auto;
+  const plus = (o, f) => { const x = {...(o || {})}, p = cnt(L0, f), q = cnt(log, f); Object.keys(q).forEach(k => { const d = q[k] - (p[k] || 0); if(d > 0) x[k] = (x[k] || 0) + d; }); return x; };
+  return {runs: rm ? auto.runs : (+old.runs || 0) + log.length - L0.length, vert: (+old.vert || 0) + S(log, "z") - S(L0, "z"), km: Math.round(((+old.km || 0) + (S(log, "d") - S(L0, "d")) / 1000) * 10) / 10, vmax: Math.max(+old.vmax || 0, r.vmax || 0),
+    mins: mm ? auto.mins : (+old.mins || 0) + Math.max(0, logSpan(log) - logSpan(L0)), trails: tm ? auto.trails : plus(old.trails, "p"), lifts: lm ? auto.lifts : plus(old.lifts, "l")};
+}
+let waitSync = false;
 function autoSave(){
   if(!isAdmin()) return;
-  const seen = ls.json("ski-auto") || {};
-  Object.entries(trk).forEach(([d, T]) => {
-    const r = T.res, n = r.runs.length; if(!n || (d === todayStr() && Date.now() - T.last < 900000)) return;
-    const old = evList().find(e => e.date === d && isHere(e)) || {}, have = (old.log || []).length;
-    if(n <= have || n <= (seen[d] || 0)) return;
-    if(!have && (+old.runs || 0) > n) return;   // entrée à la main plus complète que le GPS : on n’y touche pas
-    const a = new Date(T.start), sh = a.getHours() + a.getMinutes() / 60, eh = sh + r.mins / 60;
-    const op = {type: "eventSave", id: old.id || newId(), date: d, title: old.title || "", place: old.place || STN.name, note: old.note || "", ski: old.ski || "", done: true, when: sh >= 15.5 ? "soir" : eh >= 18 ? "mixte" : "jour", runs: n, vert: r.vert, km: r.km, vmax: r.vmax, mins: r.mins, trails: r.trails, lifts: r.lifts, log: toLog(r.runs, T.start)};
-    if(!send(op, `Journée enregistrée par GPSLogger : ${d} · ${pl(n, "descente")}`)){ seen[d] = n; ls.set("ski-auto", JSON.stringify(seen)); ls.set(K.last, JSON.stringify(T.rel)); ls.set("ski-last-day", d); skDay = null; }
+  const seen = ls.json("ski-auto") || {}, known = ls.json("ski-known") || {}, t = todayStr();
+  Object.keys(trk).forEach(d => { if((DEMO ? D : base).events && Object.values((DEMO ? D : base).events).some(e => e.date === d && isHere(e))) known[d] = 1; }); ls.set("ski-known", JSON.stringify(known));
+  const todo = Object.entries(trk).map(([d, T]) => {
+    const r = T.res, n = r.runs.length, old = evList().find(e => e.date === d && isHere(e)) || {}, have = (old.log || []).length, going = d === t && Date.now() - T.last < 900000;
+    if(!old.id && known[d]) return null;   // effacée à la main : on ne la remet pas
+    if(!old.id || !old.done) return n || arrived(T) ? {d, T, r, n, old} : null;
+    if(going || !n || n <= have || n <= (seen[d] || 0)) return null;
+    if(!have && (+old.runs || 0) > n) return null;   // entrée à la main plus complète que le GPS : on n’y touche pas
+    return {d, T, r, n, old};
+  }).filter(Boolean);
+  if(!todo.length) return;
+  // Un autre appareil a pu corriger la journée : on relit la feuille avant d’écrire
+  if(Date.now() - +(ls.get(K.dataAt) || 0) > 90000){ if(!waitSync){ waitSync = true; Promise.resolve(sync()).then(() => { waitSync = false; if(Date.now() - +(ls.get(K.dataAt) || 0) <= 90000) autoSave(); }, () => { waitSync = false; }); } return; }
+  todo.forEach(({d, T, r, n, old}) => {
+    const log = toLog(r.runs, T.start), L0 = old.log || [], guess = whenOf(T, r.mins), was = whenOf(T, L0.length ? logSpan(L0) : 0);
+    const f = n ? mergeGps(old, r, log, T) : {runs: null, vert: null, km: null, vmax: null, mins: null, trails: {}, lifts: {}};
+    const op = {type: "eventSave", id: old.id || GPSID(d), date: d, title: old.title || "", place: old.place || STN.name, note: old.note || "", ski: old.ski || "", done: true, when: old.done && old.when && old.when !== was ? old.when : guess, ...f, log};
+    if(!send(op, n ? `Journée enregistrée par GPSLogger : ${d} · ${pl(n, "descente")}` : `Arrivée ${STN.at} notée par GPSLogger : ${d}`) && n){ seen[d] = n; ls.set("ski-auto", JSON.stringify(seen)); ls.set(K.last, JSON.stringify(T.rel)); ls.set("ski-last-day", d); skDay = null; }
   });
 }
 const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "à l’instant" : m < 60 ? `il y a ${m} min` : `à ${new Date(ms).toLocaleTimeString("fr-CA", {hour: "2-digit", minute: "2-digit"})}`; };
@@ -1248,7 +1278,7 @@ function renderGps(){
   if(T){
     const log = toLog(T.res.runs, T.start), n = log.length;
     const last = T.pts[T.pts.length-1], here = onHill(toXY(last[1], last[2])), since = new Date(T.start).toLocaleTimeString("fr-CA", {hour: "2-digit", minute: "2-digit"});
-    el.innerHTML = H + `<div class="card live"><div class="head"><h2>En direct</h2><span class="pill on">GPSLogger</span></div>${n || here ? `<div class="huge">${n}</div><p style="text-align:center;margin:0 0 10px">descente${n >= 2 ? "s" : ""}</p>` : ""}<div class="rx"><b>${pl(T.pts.length, "position")} reçue${T.pts.length >= 2 ? "s" : ""}</b><span>depuis ${since} · dernière ${ago(T.last)}</span><span class="${here ? "ok" : ""}">${here ? "Tu es sur les pistes ${STN.of}." : n ? "Tu n’es plus sur les pistes ${STN.of}." : "Tout fonctionne. Tu n’es pas sur les pistes ${STN.of} : le compte commencera là-bas."}</span></div></div>` + (n ? statCards(log, T.res.mins, 0, T.rel) : "") + demoLive(); return;
+    el.innerHTML = H + `<div class="card live"><div class="head"><h2>En direct</h2><span class="pill on">GPSLogger</span></div>${n || here ? `<div class="huge">${n}</div><p style="text-align:center;margin:0 0 10px">descente${n >= 2 ? "s" : ""}</p>` : ""}<div class="rx"><b>${pl(T.pts.length, "position")} reçue${T.pts.length >= 2 ? "s" : ""}</b><span>depuis ${since} · dernière ${ago(T.last)}</span><span class="${here ? "ok" : ""}">${here ? `Tu es sur les pistes ${STN.of}.` : n ? `Tu n’es plus sur les pistes ${STN.of}.` : `Tout fonctionne. Tu n’es pas sur les pistes ${STN.of} : le compte commencera là-bas.`}</span>${evList().some(x => x.date === todayStr() && isHere(x) && isDone(x)) ? `<span class="ok">Journée inscrite au calendrier.</span>` : ""}</div></div>` + (n ? statCards(log, T.res.mins, 0, T.rel) : "") + demoLive(); return;
   }
   const ban = startBanner(); H += ban + (ban || stop ? autoCard().replace(/<a class="btn wide" id="openGps".*?<\/a>/, "") : autoCard()) + demoBtn(days);   // un seul bouton à la fois
   if(e){
@@ -1325,7 +1355,7 @@ function dayView_(e){
   if(log.length) H += statCards(log, +e.mins || 0, 0, ls.get("ski-last-day") === e.date ? ls.json(K.last) : null);
   else {
     const N = [e.runs ? stat(nf(e.runs), "", e.runs >= 2 ? "descentes" : "descente") : "", e.mins ? stat(hm(e.mins), "", "durée") : "", e.vert ? stat(nf(e.vert), "m", "dénivelé") : "", e.km ? stat(nf(e.km, 1), "km", "en descente") : "", e.vmax ? stat(e.vmax, "km/h", "vitesse max") : ""].join("");
-    H += `<div class="card">${N ? `<div class="nums big">${N}</div>` : `<p class="empty">Visite notée. Le nombre de descentes et les pistes ne sont pas connus.</p>`}</div>`;
+    H += `<div class="card">${N ? `<div class="nums big">${N}</div>` : `<p class="empty">${e.date === todayStr() && trkLive() ? "Journée inscrite par le GPS. Les descentes s’ajouteront toutes seules." : "Visite notée. Le nombre de descentes et les pistes ne sont pas connus."}</p>`}</div>`;
     const list = (t, L, ico, nm) => L.length ? `<div class="card"><h2>${t}</h2>${L.map(([k, n]) => `<div class="sk"><span class="icos">${ico(k)}</span><div class="nm"><b>${nm(k)}</b></div><b class="x">×${n}</b></div>`).join("")}</div>` : "";
     H += list("Pistes skiées", tr, k => lvl(TR[k]), k => TR[k].name) + list("Remontées utilisées", li, k => `<span class="lv lift">${k}</span>`, k => LI[k].name);
   }
