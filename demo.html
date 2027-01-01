@@ -200,6 +200,7 @@ a{color:var(--blue)}
 .surf{background:var(--blue);color:var(--on);border-radius:10px;padding:12px 14px;margin:12px 0}.surf span{display:block;font-size:.85rem;opacity:.9}.surf b{display:block;font-size:1.35rem;line-height:1.25}
 .hrs{margin:2px 0 8px}.hrs>b{display:block;font-size:1.7rem;line-height:1.2}.spec{text-align:left;font-size:.95rem;border-left:5px solid var(--sun)}.spec.closed{background:var(--redbg);color:var(--red);border-left-color:var(--red)}
 #demoBar{position:sticky;top:0;z-index:30;display:flex;gap:10px;align-items:center;justify-content:center;background:#6b2fa0;color:#fff;padding:7px 12px;font-size:.88rem}#demoBar button{border:1px solid #fff;background:transparent;color:#fff;border-radius:7px;padding:6px 10px;font:inherit;cursor:pointer}
+.wday{border-top:1px solid var(--line)}.wday summary,.wday .sm{display:grid;grid-template-columns:58px 34px 1fr auto 16px;gap:8px;align-items:center;min-height:54px;list-style:none;cursor:pointer}.wday .sm{cursor:default}.wday summary::-webkit-details-marker{display:none}.wday summary::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);justify-self:center}.wday[open] summary::after{transform:rotate(-135deg)}.wday .wi{font-size:1.5rem;text-align:center}.wday .tt{text-align:right;line-height:1.15}.wday .tt b{font-size:1.2rem}.wday .tt small{display:block;color:var(--muted);font-size:.85rem}.wday .shutd{display:block;color:var(--red);font-weight:600}.wday .scroll{padding-bottom:10px}
 </style>
 </head>
 <body>
@@ -248,8 +249,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.7", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.8", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.8", ["Météo au sommet : par jour. On touche une journée pour voir les heures."]],
   ["2026-12-31.7", ["Le Relais : la plage horaire est en gros, et un avertissement annonce les jours fermés ou écourtés des 7 prochains jours.", "Le Relais : l’état de la neige sur les pistes ressort en premier, et la neige tombée est en petit.", "Après la fermeture, l’accueil montre les pistes de jour au lieu de zéro.", "Brancher la feuille : on peut coller le lien complet de l’app."]],
   ["2026-12-31.6", ["Le Relais : la fenêtre du prochain événement est en jaune."]],
   ["2026-12-31.5", ["Pistes : choix Jour ou Soir, au lieu de suivre seulement l’heure.", "Si rien n’est ouvert, l’app le dit au lieu de montrer une carte vide."]],
@@ -671,11 +673,15 @@ function renderHome(){
   if(wx){
     const w = wx.current, i0 = Math.max(0, wx.hourly.time.findIndex(x => x > w.time.slice(0, 13)) - 1);
     const now = iso(new Date()) + "T" + pad(new Date().getHours()), i = Math.max(i0, wx.hourly.time.findIndex(x => x.startsWith(now)));
-    H += `<div class="wnow"><span class="ic" aria-hidden="true">${wxi(w.weather_code, w.is_day)}</span><span class="t">${Math.round(w.temperature_2m)}°</span><div><b>${WX(w.weather_code)[1]}</b><div class="muted">Ressenti ${Math.round(w.apparent_temperature)}° · vent ${Math.round(w.wind_speed_10m)} km/h, rafales ${Math.round(w.wind_gusts_10m)}</div></div></div><div class="scroll">`;
-    for(let k = i; k < Math.min(i + 24, wx.hourly.time.length); k++) H += `<div class="hr">${+wx.hourly.time[k].slice(11, 13)} h<i>${wxi(wx.hourly.weather_code[k], wx.hourly.is_day[k])}</i><b>${Math.round(wx.hourly.temperature_2m[k])}°</b>${wx.hourly.snowfall[k] >= .1 ? nf(wx.hourly.snowfall[k], 1) + " cm" : wx.hourly.precipitation_probability[k] >= 20 ? wx.hourly.precipitation_probability[k] + " %" : ""}</div>`;
-    H += `</div><div style="margin-top:10px">`;
-    wx.daily.time.forEach((s, k) => { const y = wx.daily; if(s < t) return; H += `<div class="day"><b>${s === t ? "Auj." : JOURS[toDate(s).getDay()].slice(0, 3) + " " + toDate(s).getDate()}</b><span>${WX(y.weather_code[k])[0]}</span><span class="muted">${y.snowfall_sum[k] >= .5 ? `<b style="color:var(--blue)">${nf(y.snowfall_sum[k])} cm de neige</b>` : ""}${y.rain_sum[k] >= .5 ? ` ${nf(y.rain_sum[k])} mm de pluie` : ""}${y.wind_gusts_10m_max[k] >= 50 ? ` rafales ${Math.round(y.wind_gusts_10m_max[k])}` : ""}${y.snowfall_sum[k] < .5 && y.rain_sum[k] < .5 && y.wind_gusts_10m_max[k] < 50 ? WX(y.weather_code[k])[1] : ""}</span><span>${Math.round(y.temperature_2m_min[k])}° / <b>${Math.round(y.temperature_2m_max[k])}°</b></span></div>`; });
-    H += `</div><p class="muted" style="margin:8px 0 0">Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${wxErr ? " · " + wxErr : ""}</p>`;
+    H += `<div class="wnow"><span class="ic" aria-hidden="true">${wxi(w.weather_code, w.is_day)}</span><span class="t">${Math.round(w.temperature_2m)}°</span><div><b>${WX(w.weather_code)[1]}</b><div class="muted">Ressenti ${Math.round(w.apparent_temperature)}° · vent ${Math.round(w.wind_speed_10m)} km/h, rafales ${Math.round(w.wind_gusts_10m)}</div></div></div><div style="margin-top:10px">`;
+    const hr = k => `<div class="hr">${+wx.hourly.time[k].slice(11, 13)} h<i>${wxi(wx.hourly.weather_code[k], wx.hourly.is_day[k])}</i><b>${Math.round(wx.hourly.temperature_2m[k])}°</b>${wx.hourly.snowfall[k] >= .1 ? nf(wx.hourly.snowfall[k], 1) + " cm" : wx.hourly.precipitation_probability[k] >= 20 ? wx.hourly.precipitation_probability[k] + " %" : ""}</div>`;
+    // Une ligne par jour ; on la touche pour voir les heures (8 h à 21 h, ou à partir de maintenant aujourd’hui)
+    wx.daily.time.forEach((s, k) => { const y = wx.daily; if(s < t) return;
+      const hs = []; wx.hourly.time.forEach((x, n) => { const q = +x.slice(11, 13); if(x.startsWith(s) && (s === t ? n >= i : q >= 8 && q <= 21)) hs.push(hr(n)); });
+      const bits = [y.snowfall_sum[k] >= .5 ? `<b style="color:var(--blue)">${nf(y.snowfall_sum[k])} cm de neige</b>` : "", y.rain_sum[k] >= .5 ? `${nf(y.rain_sum[k])} mm de pluie` : "", y.wind_gusts_10m_max[k] >= 50 ? `rafales ${Math.round(y.wind_gusts_10m_max[k])} km/h` : ""].filter(Boolean), h = hours(s);
+      const row = `<b>${s === t ? "Auj." : JOURS[toDate(s).getDay()].slice(0, 3) + " " + toDate(s).getDate()}</b><span class="wi">${WX(y.weather_code[k])[0]}</span><span class="muted">${bits.join(" · ") || WX(y.weather_code[k])[1]}${h && !h.length ? `<small class="shutd">Relais fermé</small>` : ""}</span><span class="tt"><b>${Math.round(y.temperature_2m_max[k])}°</b><small>${Math.round(y.temperature_2m_min[k])}°</small></span>`;
+      H += hs.length ? `<details class="wday" data-fold="wx${s}"${opened["wx" + s] ? " open" : ""}><summary>${row}</summary><div class="scroll">${hs.join("")}</div></details>` : `<div class="wday"><div class="sm">${row}</div></div>`; });
+    H += `</div><p class="muted" style="margin:8px 0 0">Touche une journée pour voir les heures. Prévisions : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${wxErr ? " · " + wxErr : ""}</p>`;
   } else H += `<p class="empty">${wxErr || "Chargement de la météo…"}</p>`;
   $("p-home").innerHTML = H + `</div>`;
 }
