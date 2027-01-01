@@ -287,13 +287,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.22", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.23", NEED_SCRIPT = 3;
 const CHANGELOG = [
-  ["2026-12-31.22", ["Skier, en direct : nombre de positions reçues, et si tu es sur les pistes ou non.", "L’ancien suivi GPS par l’app est enlevé : GPSLogger le remplace.", "Le trajet en auto et le temps au stationnement ne comptent pas."]],
+  ["2026-12-31.23", ["Une attente de plus de 15 minutes au bas des pistes compte comme une pause.", "Skier, en direct : nombre de positions reçues, et si tu es sur les pistes ou non.", "L’ancien suivi GPS par l’app est enlevé : GPSLogger le remplace.", "Le trajet en auto et le temps au stationnement ne comptent pas."]],
   ["2026-12-31.20", ["Skier : bouton pour télécharger GPSLogger directement, et étapes plus claires."]],
   ["2026-12-31.19", ["Skier : avec GPSLogger et la version 5 du script, les positions arrivent en direct et la journée s’enregistre toute seule. Rien à importer."]],
   ["2026-12-31.18", ["Skier › Ma saison : statistiques globales et records.", "Si la localisation est refusée, l’app le dit tout de suite au lieu de rester à zéro."]],
-  ["2026-12-31.16", ["Skier, refait au complet et plus simple : on importe GPS Logger, puis on voit descentes, durée, vitesses, pistes et remontées. Le détail est replié.", "Ma saison : les moyennes de toutes tes journées GPS.", "Une attente de plus de 10 minutes compte comme une pause."]],
+  ["2026-12-31.16", ["Skier, refait au complet et plus simple : on importe GPS Logger, puis on voit descentes, durée, vitesses, pistes et remontées. Le détail est replié.", "Ma saison : les moyennes de toutes tes journées GPS.", "Une longue attente compte comme une pause."]],
   ["2026-12-31.15", ["Mêmes symboles que le plan officiel : rond vert, carré bleu, losange noir, double losange noir."]],
   ["2026-12-31.14", ["Carte : Recadrer est au-dessus de la carte."]],
   ["2026-12-31.13", ["Pistes : le nombre de fois skiées n’y est plus. Il reste dans Saison › Mes pistes."]],
@@ -972,7 +972,7 @@ function autoCard(){
 }
 // Onglet Skier : toutes les données d’une journée GPS, ou les moyennes de la saison
 let skView = "day", skDay = null;
-const PAUSE = 600;   // au-delà de 10 min entre deux montées : une pause, pas l’attente
+const PAUSE = 900;   // au-delà de 15 min entre deux montées : une pause, pas l’attente
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, kmh = (d, s) => s ? Math.round(d / s * 3.6) : 0;
 const gpsDays = () => visits(seasonOf(todayStr())).filter(e => e.log && e.log.length).reverse();
 const pName = p => { const T = p ? p.split("+").filter(k => TR[k]) : []; return T.length ? T.map(k => TR[k].name).join(" + ") : "Piste non reconnue"; };
