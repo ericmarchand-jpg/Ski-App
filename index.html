@@ -118,7 +118,6 @@ tr.no td{color:var(--muted)}
 #trMine{margin-top:8px}.mini{display:flex;align-items:center;gap:4px}.mini b{min-width:28px;text-align:center;font-size:1.15rem}.mini button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--blue);background:none;color:var(--blue);font-size:1.3rem;font-weight:700;cursor:pointer}
 .chk.only{margin:10px 0 4px;padding:4px 0;cursor:pointer}.chk.only small{display:block;font-weight:400;color:var(--muted);font-size:.85rem}.page>.chk.only{column-span:all}
 .verlist{margin:4px 0 12px;padding-left:20px}.verlist li{margin:4px 0;line-height:1.4}.verold{border-top:1px solid var(--line);padding-top:4px}
-.rc{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.rn{min-width:52px;text-align:center}.rn b{display:block;font:800 1.6rem/1 "Barlow Condensed",sans-serif}.rc small{color:var(--muted);font-size:.84rem;line-height:1.4}.rb{flex:1;min-width:0;display:grid;gap:6px}.rl{display:flex;gap:8px;align-items:center}.rl small{display:block}
 .lvb{border:0;background:none;padding:6px 2px;min-height:44px;cursor:pointer}
 /* repliable */
 .fold{margin-top:8px}.card>.fold:first-child{margin-top:0}
@@ -226,6 +225,19 @@ button{overflow-wrap:normal}.card.next .btn{flex:none}
 .lv.l4{width:56px;clip-path:polygon(0 50%,35.7% 0,50% 20%,64.3% 0,100% 50%,64.3% 100%,50% 80%,35.7% 100%)}
 .tr>.lv,.mpick>.lv,.rl>.lv{flex:none;margin:0 12px}.tr>.lv.l2,.mpick>.lv.l2,.rl>.lv.l2{margin:0 13px}.tr>.lv.l3,.mpick>.lv.l3,.rl>.lv.l3{margin:0 8px}.tr>.lv.l4,.mpick>.lv.l4,.rl>.lv.l4{margin:0}
 .tr{gap:6px}
+/* Skier */
+.nums.big b{font-size:min(1.7rem,7vw)}
+.tbar{display:flex;gap:2px;height:22px;border-radius:7px;overflow:hidden;margin:12px 0 8px}.tbar i{min-width:3px}
+.tl{display:flex;align-items:center;gap:10px;padding:5px 0}.tl i{width:14px;height:14px;border-radius:4px;flex:none}.tl span{flex:1}.tl small{color:var(--muted);width:42px;text-align:right}
+.sk,.rc summary{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.sk .nm,.rc .nm{flex:1;min-width:0;line-height:1.3}.sk small,.rc small{display:block;color:var(--muted);font-size:.86rem;font-weight:400}.sk .x{font:800 1.5rem/1 "Barlow Condensed",sans-serif}
+.icos{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 56px}.lv.unk{width:32px;height:32px;border-radius:50%;background:var(--muted)}
+.rc summary{list-style:none;cursor:pointer;min-height:54px}.rc summary::-webkit-details-marker{display:none}.rc summary::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px 0;flex:none}.rc[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.rn{flex:0 0 46px;text-align:center}.rc .rn b,.rc .nm b{color:var(--ink)}.rn b{display:block;font:800 1.5rem/1 "Barlow Condensed",sans-serif}
+.rd{background:var(--field);border-radius:10px;padding:6px 12px;margin-bottom:10px}.rd div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.rd span{color:var(--muted)}.rd b{text-align:right}
+.tmap{display:block;width:100%;margin-top:10px;background:var(--wood);border-radius:10px}.tmap .g{opacity:.35;stroke-width:3}.tmap .g.tk{opacity:1;stroke:var(--sun);stroke-width:5}
+.steps{margin:0;padding-left:1.3em}.steps li{margin:6px 0}
+.rcd{border-top:1px solid var(--line);padding:9px 0}.tl.rcd small{display:block;width:auto;text-align:left;font-size:.86rem}.rcd b{font-size:1.1rem;white-space:nowrap}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;margin-top:12px}
 </style>
 </head>
 <body>
@@ -274,8 +286,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.15", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.19", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.19", ["Skier : avec GPSLogger et la version 5 du script, les positions arrivent en direct et la journée s’enregistre toute seule. Rien à importer."]],
+  ["2026-12-31.18", ["Skier › Ma saison : statistiques globales et records.", "Si la localisation est refusée, l’app le dit tout de suite au lieu de rester à zéro."]],
+  ["2026-12-31.16", ["Skier, refait au complet et plus simple : on importe GPS Logger, puis on voit descentes, durée, vitesses, pistes et remontées. Le détail est replié.", "Ma saison : les moyennes de toutes tes journées GPS.", "Une attente de plus de 10 minutes compte comme une pause."]],
   ["2026-12-31.15", ["Mêmes symboles que le plan officiel : rond vert, carré bleu, losange noir, double losange noir."]],
   ["2026-12-31.14", ["Carte : Recadrer est au-dessus de la carte."]],
   ["2026-12-31.13", ["Pistes : le nombre de fois skiées n’y est plus. Il reste dans Saison › Mes pistes."]],
@@ -578,12 +593,15 @@ function analyse(pts){
     const k = Object.keys(v).sort((x, y) => v[y] - v[x])[0]; if(k) out.lifts[k] = (out.lifts[k] || 0) + 1;
     let g = a; for(let i = a; i <= b; i++) if(P[i].s <= P[a].s + 6) g = i;   // départ réel : dernier moment au bas
     let h = b; while(h > g + 1 && P[h-1].s >= P[b].s - 4) h--;
-    rides.push({k: k || "", a, b, t0: P[g].t, t1: P[h].t});
+    // GPS Logger n’écrit rien à l’arrêt : après un trou, on part du premier point en mouvement
+    const t0 = g < b && P[g+1].t - P[g].t > 45 ? P[g+1].t - 5 : P[g].t;
+    rides.push({k: k || "", a, b, t0, t1: P[h].t});
   }
   for(let [a, b] of downs){
     const top = P[a].s; while(a < b - 1 && P[a+1].s > top - 4) a++;   // retirer l’attente au sommet
     const zb = P[b].s; let e = a + 1; while(e < b && P[e].s > zb + 4) e++;   // arrivée au bas : l’attente ne compte pas dans la descente
     b = e;
+    const ta = P[a+1].t - P[a].t > 45 ? P[a+1].t - 5 : P[a].t;
     const len = {}, order = []; let cur = null, dist = 0, last = a;
     for(let i = a + 1; i <= b; i++){
       const d = Math.hypot(P[i].x - P[last].x, P[i].y - P[last].y); if(d < 4) continue;
@@ -597,7 +615,7 @@ function analyse(pts){
     tr.forEach(k => { out.trails[k] = (out.trails[k] || 0) + 1; });
     const sp = []; for(let i = a + 2; i <= b; i++){ const dt = P[i].t - P[i-2].t; if(dt >= 2 && dt <= 20) sp.push(3.6 * Math.hypot(P[i].x - P[i-2].x, P[i].y - P[i-2].y) / dt); }
     let v = 0; for(let i = 1; i < sp.length - 1; i++){ const m = [sp[i-1], sp[i], sp[i+1]].sort((x, y) => x - y)[1]; if(m > v && m < 120) v = m; }
-    const r = {tr, z: Math.round(top - zb), d: Math.round(dist), s: P[b].t - P[a].t, t0: P[a].t, t1: P[b].t, v: Math.round(v), l: "", w: null, m: 0};
+    const r = {tr, z: Math.round(top - zb), d: Math.round(dist), s: P[b].t - ta, t0: ta, t1: P[b].t, v: Math.round(v), l: "", w: null, m: 0};
     // remontée prise juste avant, et attente depuis la fin de la descente précédente
     const up = rides.filter(q => q.b <= a + 1).pop(), prev = out.runs[out.runs.length - 1];
     if(up && (!prev || up.t0 >= prev.t1)){ r.l = up.k; r.m = up.t1 - up.t0; if(prev && up.t0 - prev.t1 < 5400) r.w = Math.max(0, up.t0 - prev.t1); }
@@ -889,43 +907,144 @@ async function exportGpx(){
   const u = URL.createObjectURL(f), l = document.createElement("a"); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
 }
 async function wake(){ try{ if("wakeLock" in navigator && !lock){ lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } }catch(e){ lock = null; } }
-function watchOn(){ if(watch === null && navigator.geolocation) watch = navigator.geolocation.watchPosition(onPos, e => { gpsMsg = e.code === 1 ? "Localisation refusée : autorise-la pour ce site dans les réglages du téléphone." : "Recherche du signal GPS…"; if(tab === "gps") renderGps(); }, {enableHighAccuracy:true, maximumAge:1000, timeout:30000}); wake(); }
+function watchOn(){ if(watch === null && navigator.geolocation) watch = navigator.geolocation.watchPosition(onPos, e => { if(e.code === 1 && gps && !gps.pts.length){ gpsClear(); impMsg = "Le GPS n’a pas démarré : la localisation est refusée pour ce site. Autorise-la dans les réglages du téléphone, ou importe un fichier de GPS Logger."; render(); return; } gpsMsg = e.code === 1 ? "Localisation refusée : autorise-la pour ce site dans les réglages du téléphone." : "Recherche du signal GPS…"; if(tab === "gps") renderGps(); }, {enableHighAccuracy:true, maximumAge:1000, timeout:30000}); wake(); }
 function watchOff(){ if(watch !== null) navigator.geolocation.clearWatch(watch); watch = null; if(lock) lock.release().catch(() => {}); lock = null; }
 function gpsStart(){ if(!navigator.geolocation){ toast("Localisation non offerte sur cet appareil."); return; } if(!gps) gps = {start: Date.now(), on: true, pts: []}; gps.on = true; gpsMsg = "Recherche du signal GPS…"; diag(); if(gps.b0 === undefined) battery(0); lastRx = Date.now(); saveGps(true); watchOn(); render(); }
-function gpsStop(){ gps.on = false; watchOff(); res = analyse(gps.pts); battery(1).then(() => { if(gps && tab === "gps") renderGps(); }); saveGps(true); render(); }
+function gpsStop(){ if(!gps.pts.length) return gpsClear();   // rien reçu : rien à garder
+  gps.on = false; watchOff(); res = analyse(gps.pts); battery(1).then(() => { if(gps && tab === "gps") renderGps(); }); saveGps(true); render(); }
 // Au retour dans l’app, ou après une minute sans position, on relance le GPS : Android l’arrête parfois sans prévenir.
 function rewatch(){ if(!gps || !gps.on) return; if(watch !== null) navigator.geolocation.clearWatch(watch); watch = null; lastRx = Date.now(); watchOn(); }
 setInterval(() => { if(gps && gps.on && !document.hidden){ wake(); if(Date.now() - lastRx > 60000) rewatch(); if(Date.now() - (gps.bt || gps.start) > 300000) battery(1); } }, 15000);
-function cap(){ const c = cycleMin(), h = hours(todayStr()), left = h && h.length ? Math.max(0, h[1] - Math.max(h[0], nowH())) : 0; return {c, h, left, n: Math.floor(left * 60 / c.m)}; }
 const trList = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="row" style="gap:4px">${TR[k] ? lvl(TR[k]) : ""}<b>×${n}</b></span>`).join("");
-function renderGps(){
-  const el = $("p-gps"); if(gps && !res) res = analyse(gps.pts);
-  if(!gps){
-    const k = cap(), v = visits().filter(e => e.runs), hrs = +($("capH") ? $("capH").value : 3);
-    el.innerHTML = `<div class="card"><h2>Compter mes descentes</h2><p>Démarre avant de monter. Le GPS compte tes descentes et reconnaît les pistes.</p><button class="btn big" data-gps="start">Démarrer ma journée</button>
-      <p class="muted" style="margin-bottom:0">Le téléphone coupe le GPS si l’écran se verrouille ou si tu changes d’app. Utilise le <b>mode poche</b> : écran noir, mais actif. Apporte une batterie d’appoint s’il fait froid.</p></div>
-      <div class="card"><h2>Combien de descentes possibles ?</h2>${k.left > 0 ? `<p>D’ici la fermeture (${fh(k.h[1])}), environ <b>${pl(k.n, "descente")}</b>.</p>` : ""}
-      <div class="row"><label class="grow" style="margin:0">Si je skie <select id="capH">${[1,1.5,2,2.5,3,4,5,6,8].map(h => `<option value="${h}"${h === hrs ? " selected" : ""}>${nf(h, h % 1 ? 1 : 0)} h</option>`).join("")}</select></label><div class="num grow" style="text-align:center"><b id="capN">${Math.floor(hrs * 60 / k.c.m)}</b><span>descentes environ</span></div></div>
-      <p class="muted" style="margin-bottom:0">${k.c.n ? `Ton rythme : une descente aux ${nf(k.c.m, 1)} min, attente et pauses comprises (${pl(k.c.n, "journée")}).` : "Rythme de départ : 12 min par descente, une hypothèse. Il s’ajustera à tes vraies journées."}</p></div>
-      ${impCard()}`;
-    return;
+// ===================== GPSLogger en direct =====================
+// Le script reçoit les positions de GPSLogger ; l’app les lit, calcule la journée et l’enregistre toute seule.
+const liveCode = () => { if(!DEMO) return adminCode(); try{ return localStorage.getItem("ski-admin"); }catch(e){ return null; } };
+let trk = {}, trkNext = 0, trkAt = 0, trkBusy = false, trkErr = "", gpsKey = ls.get("ski-gpskey") || "";   // trk : jour -> {pts:[[s depuis 1970, lat, lon]], res}
+async function loadTrack(force){
+  if(scriptV < 5 || !syncUrl() || !liveCode() || trkBusy || (!force && Date.now() - trkAt < 55000)) return;
+  trkBusy = true; trkAt = Date.now();
+  try{
+    const u = syncUrl() + "?code=" + encodeURIComponent(liveCode()) + "&t=" + Date.now();
+    if(!gpsKey){ const k = await (await fetch(u + "&action=gpskey")).json(); if(k.ok){ gpsKey = k.key; ls.set("ski-gpskey", gpsKey); } }
+    const j = await (await fetch(u + "&action=track&from=" + trkNext)).json(); trkAt = Date.now();
+    if(!j.ok) throw new Error(j.error || "Positions indisponibles.");
+    if(j.reset) trk = {};
+    trkNext = j.next; trkErr = ""; addTrack(j.pts); autoSave();
+  }catch(e){ trkErr = navigator.onLine ? e.message : ""; }
+  trkBusy = false; if(tab === "gps" && !touching) renderGps();
+}
+function addTrack(pts){
+  const ch = {}; pts.forEach(p => { const d = iso(new Date(p[0] * 1000)); (trk[d] = trk[d] || {pts: []}).pts.push(p); ch[d] = 1; });
+  Object.keys(ch).forEach(d => {   // les positions gardées hors réseau arrivent en retard : on remet tout en ordre
+    const T = trk[d]; T.pts.sort((a, b) => a[0] - b[0]); T.pts = T.pts.filter((p, i) => !i || p[0] - T.pts[i-1][0] >= 1);
+    T.start = T.pts[0][0] * 1000; T.rel = T.pts.map(p => [p[0] - T.pts[0][0], p[1], p[2]]); T.res = analyse(T.rel); T.last = T.pts[T.pts.length-1][0] * 1000;
+  });
+}
+const trkLive = () => { const T = trk[todayStr()]; return T && Date.now() - T.last < 900000 ? T : null; };
+// Enregistre une journée terminée (plus de position depuis 15 min, ou jour passé), seulement si elle contient plus que ce qui est déjà gardé
+function autoSave(){
+  if(!isAdmin()) return;
+  const seen = ls.json("ski-auto") || {};
+  Object.entries(trk).forEach(([d, T]) => {
+    const r = T.res, n = r.runs.length; if(!n || (d === todayStr() && Date.now() - T.last < 900000)) return;
+    const old = evList().find(e => e.date === d && isRelais(e)) || {}, have = (old.log || []).length;
+    if(n <= have || n <= (seen[d] || 0)) return;
+    const a = new Date(T.start), sh = a.getHours() + a.getMinutes() / 60, eh = sh + r.mins / 60;
+    const op = {type: "eventSave", id: old.id || newId(), date: d, title: old.title || "", place: old.place || "Le Relais", note: old.note || "", ski: old.ski || "", done: true, when: sh >= 15.5 ? "soir" : eh >= 18 ? "mixte" : "jour", runs: n, vert: r.vert, km: r.km, vmax: r.vmax, mins: r.mins, trails: r.trails, lifts: r.lifts, log: toLog(r.runs, T.start)};
+    if(!send(op, `Journée enregistrée par GPSLogger : ${d} · ${pl(n, "descente")}`)){ seen[d] = n; ls.set("ski-auto", JSON.stringify(seen)); ls.set(K.last, JSON.stringify(T.rel)); ls.set("ski-last-day", d); skDay = null; }
+  });
+}
+const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "à l’instant" : m < 60 ? `il y a ${m} min` : `à ${new Date(ms).toLocaleTimeString("fr-CA", {hour: "2-digit", minute: "2-digit"})}`; };
+const confLink = () => { const d = (syncUrl() || "").match(/\/s\/([\w-]+)\/exec/); return gpsKey && d ? `gpslogger://properties/https://script.google.com/macros/s/${d[1]}/exec?action=gpsconf&d=${d[1]}&k=${gpsKey}` : ""; };
+function autoCard(){
+  if(scriptV && scriptV < 5) return `<div class="card"><h2>GPS automatique</h2><p style="margin-bottom:0">Disponible avec la version 5 du script Google.</p></div>`;
+  if(!liveCode()) return `<div class="card"><h2>GPS automatique</h2><p>Connecte-toi comme admin pour recevoir tes positions.</p></div>`;
+  const all = Object.values(trk).sort((a, b) => b.last - a.last), T = all[0], link = confLink();
+  return `<div class="card"><div class="head"><h2>GPS automatique</h2>${T ? `<span class="pill on">Connecté</span>` : `<span class="pill">En attente</span>`}</div><p style="margin:6px 0 0">${T ? `Dernière position reçue ${iso(new Date(T.last)) === todayStr() ? ago(T.last) : "le " + fmtShort(iso(new Date(T.last)))}. ` : ""}Démarre GPSLogger avant de skier : ta journée s’ajoute ici toute seule.</p>${trkErr ? `<p class="muted">${esc(trkErr)}</p>` : ""}${fold("gpsconf", T ? "Réglages de GPSLogger" : "Configurer GPSLogger (une seule fois)", `<ol class="steps"><li>Installe <b>GPSLogger</b> de Mendhak : <a href="https://gpslogger.app/" target="_blank" rel="noopener">gpslogger.app</a>. Ce n’est pas le même que GPS Logger de BasicAirData.</li><li>Ouvre-le une fois et permets la position <b>tout le temps</b>.</li><li>Sur ce téléphone, touche le bouton ci-dessous : il règle tout.</li><li>Dans GPSLogger, touche <b>Start logging</b>, puis reviens ici.</li></ol>${link ? `<a class="btn wide" href="${esc(link)}">Configurer GPSLogger</a>` : `<p class="muted">Chargement du lien…</p>`}<p class="muted">Ce lien contient une clé privée : ne le partage pas.</p>`)}</div>`;
+}
+// Onglet Skier : toutes les données d’une journée GPS, ou les moyennes de la saison
+let skView = "day", skDay = null;
+const PAUSE = 600;   // au-delà de 10 min entre deux montées : une pause, pas l’attente
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null, kmh = (d, s) => s ? Math.round(d / s * 3.6) : 0;
+const gpsDays = () => visits(seasonOf(todayStr())).filter(e => e.log && e.log.length).reverse();
+const pName = p => { const T = p ? p.split("+").filter(k => TR[k]) : []; return T.length ? T.map(k => TR[k].name).join(" + ") : "Piste non reconnue"; };
+const pIco = p => { const T = p ? p.split("+").filter(k => TR[k]) : []; return T.length ? `<span class="icos">${T.map(k => lvl(TR[k])).join("")}</span>` : `<span class="icos"><span class="lv unk">?</span></span>`; };
+const stat = (v, u, l) => `<div class="num"><b>${v}${u ? `<small> ${u}</small>` : ""}</b><span>${l}</span></div>`;
+// log = descentes ; mins = durée totale ; days = nombre de journées (saison)
+function statCards(log, mins, days, pts){
+  const n = log.length, S = f => log.reduce((a, x) => a + (+f(x) || 0), 0), down = S(x => x.s), up = S(x => x.m), dist = S(x => x.d), vert = S(x => x.z), wait = S(x => x.w <= PAUSE ? x.w : 0), tot = Math.max(mins * 60, down + up + wait), rest = tot - down - up - wait, top = log.reduce((a, x) => x.v > (a ? a.v : 0) ? x : a, null);
+  let H = `<div class="card"><div class="nums big">${stat(n, "", n >= 2 ? "descentes" : "descente")}${stat(hm(mins), "", "durée")}${stat(nf(vert), "m", "dénivelé")}${stat(top ? top.v : 0, "km/h", "vitesse max")}${stat(kmh(dist, down), "km/h", "vitesse moy.")}${days ? stat(days, "", days >= 2 ? "journées" : "journée") + stat(nf(dist / 1000, 1), "km", "en descente") + stat(nf(n / days, 1), "", "descentes / jour") + stat(nf(vert / days), "m", "dénivelé / jour") : stat(nf(dist / 1000, 1), "km", "en descente")}</div></div>`;
+  if(!n) return H;
+  const part = [["Descente", down, "var(--blue)"], ["Remontée", up, "var(--red)"], ["Attente", wait, "var(--sun)"], ["Pauses et autre", rest, "var(--line)"]].filter(x => x[1] >= 30);
+  const time = `<div class="tbar" role="img" aria-label="${part.map(x => x[0] + " " + Math.round(x[1] / tot * 100) + " %").join(", ")}">${part.map(x => `<i style="flex:${x[1]};background:${x[2]}"></i>`).join("")}</div>${part.map(x => `<div class="tl"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${hm(x[1] / 60)}</b><small>${Math.round(x[1] / tot * 100)} %</small></div>`).join("")}`;
+  const by = {}; log.forEach(x => { (by[x.p || ""] = by[x.p || ""] || []).push(x); });
+  H += `<div class="card"><h2>Pistes skiées</h2>${Object.entries(by).sort((x, y) => y[1].length - x[1].length).map(([p, a]) => `<div class="sk">${pIco(p)}<div class="nm"><b>${pName(p)}</b><small>${ms(avg(a.map(x => x.s)))}${a.length >= 2 ? " en moyenne" : ""} · max ${Math.max(...a.map(x => x.v))} km/h</small></div><b class="x">×${a.length}</b></div>`).join("")}</div>`;
+  const L = {}; log.forEach(x => { if(x.l && LI[x.l]) (L[x.l] = L[x.l] || []).push(x); });
+  const lk = Object.entries(L).sort((x, y) => y[1].length - x[1].length);
+  if(lk.length) H += `<div class="card"><h2>Remontées utilisées</h2>${lk.map(([l, a]) => { const w = a.filter(x => x.w !== null && x.w !== undefined && x.w <= PAUSE).map(x => x.w); return `<div class="sk"><span class="icos"><span class="lv lift">${l}</span></span><div class="nm"><b>${LI[l].name}</b><small>montée ${ms(avg(a.map(x => x.m)))}${w.length ? ` · attente ${ms(avg(w))}` : ""}${a.length >= 2 ? " en moyenne" : ""}</small></div><b class="x">×${a.length}</b></div>`; }).join("")}</div>`;
+  if(days){
+    const E = gpsDays(), best = (L, f) => L.reduce((a, x) => a === null || f(x) > f(a) ? x : a, null), one = E.flatMap(e => e.log.map(x => ({...x, date: e.date}))), f = best(one, x => x.v), q = best(one, x => x.s >= 30 ? x.d / x.s : 0), l = best(one, x => x.d), D1 = best(E, e => e.log.length), D2 = best(E, e => e.log.reduce((a, x) => a + x.z, 0)), fav = Object.entries(by).filter(x => x[0]).sort((x, y) => y[1].length - x[1].length)[0];
+    const rec = (k, v, sm) => `<div class="tl rcd"><span>${k}<small>${sm}</small></span><b>${v}</b></div>`;
+    H += `<div class="card"><h2>Mes records</h2>${rec("Vitesse max", f.v + " km/h", `${pName(f.p)}, ${fmtShort(f.date)}`)}${rec("Descente la plus rapide", kmh(q.d, q.s) + " km/h", `en moyenne, ${pName(q.p)}, ${fmtShort(q.date)}`)}${rec("Plus longue descente", nf(l.d / 1000, 1) + " km", `${pName(l.p)}, ${fmtShort(l.date)}`)}${rec("Plus grosse journée", pl(D1.log.length, "descente"), fmtDate(D1.date))}${rec("Plus de dénivelé", nf(D2.log.reduce((a, x) => a + x.z, 0)) + " m", fmtDate(D2.date))}${fav ? rec("Piste préférée", "×" + fav[1].length, pName(fav[0])) : ""}</div>`;
   }
-  const r = res, mins = gps.pts.length ? (gps.on ? (Date.now() - gps.start) / 60000 : r.mins) : 0, n = r.runs.length, cyc = n >= 2 ? (r.runs[n-1].t1 - r.runs[0].t0) / 60 / (n - .5) : 0, k = cap(), more = Math.floor(k.left * 60 / (cyc || k.c.m));
-  el.innerHTML = `<div class="card live"><div class="head"><h2>${gps.on ? "En piste" : "Journée arrêtée"}</h2><span class="pill ${gps.on ? "on" : "warn"}">${gps.on ? "En cours" : "À enregistrer"}</span></div>
-    <div class="huge">${n}</div><p style="text-align:center;margin:0 0 12px">descente${n >= 2 ? "s" : ""}</p>
-    <div class="nums"><div class="num"><b>${nf(r.vert)}<small> m</small></b><span>dénivelé</span></div><div class="num"><b>${nf(r.km, 1)}<small> km</small></b><span>en descente</span></div><div class="num"><b>${r.vmax}<small> km/h</small></b><span>vitesse max</span></div>
-    <div class="num"><b>${hm(mins)}</b><span>durée</span></div><div class="num"><b>${cyc ? nf(cyc, 1) : "–"}<small> min</small></b><span>par descente</span></div><div class="num"><b>${gps.on && k.left ? "≈ " + more : "–"}</b><span>encore possibles</span></div></div>
-    ${gps.on ? `<button class="btn big" data-gps="pocket">Mode poche</button><button class="btn ghost wide" data-gps="stop">Terminer ma journée</button><p class="muted" style="margin-bottom:0;text-align:center">${esc(gpsMsg)}${"wakeLock" in navigator ? "" : ". Cet appareil ne peut pas garder l’écran allumé : règle le verrouillage automatique à « Jamais »."}</p>`
-      : `${scriptV === 3 ? `<p class="pill warn" style="white-space:normal;display:block">Pour garder le détail de chaque descente, installe d’abord la version 4 du script Google.</p>` : ""}<button class="btn big" data-gps="save">Enregistrer</button><div class="row" style="margin-top:10px">${gps.gpx ? "" : `<button class="btn ghost grow" data-gps="start">Reprendre</button>`}<button class="btn danger grow" data-gps="drop">Supprimer</button></div>`}</div>
-    ${Object.keys(r.lifts).length ? `<div class="card">${liftDetail(r.lifts, toLog(r.runs, gps.start))}</div>` : ""}
-    <div class="card"><h2>Mes descentes</h2>${n ? toLog(r.runs, gps.start).map(runCard).reverse().join("") : gps.on ? `<p class="empty">La première apparaîtra après 30 m de dénivelé.</p>` : `<p><b>Rien n’a été compté.</b> ${whyNone()}</p>`}</div>${gpsState()}${gps.on ? "" : impCard()}`;
+  // Le reste est replié
+  const map = pts ? trackMap(pts) : "";
+  return H + `<div class="card">${days ? "" : fold("skruns", `Chaque descente (${n})`, log.map((x, i) => runCard(x, i)).reverse().join(""))}${map ? fold("sktrace", "Ma trace sur la carte", map) : ""}${fold("sktime", "Où va mon temps", time)}</div>`;
+}
+// Trace de la journée sur la carte des pistes (image fixe)
+function trackMap(pts){
+  const P = pts.map(p => toXY(p[1], p[2])).filter(onHill); if(P.length < 2) return "";
+  if(!vb){ SY = 1.5; layout(); } const f = fitBox();
+  return `<svg class="tmap" viewBox="${f.x} ${f.y} ${f.w} ${f.h}" role="img" aria-label="Trace de la journée sur les pistes">${MAP.map(g => `<path class="g ${g.lift ? "lift" : "l" + TR[g.id].lvl}" d="${path(g.pts)}"/>`).join("")}<path class="g tk" d="${path(P.map(proj))}"/></svg>`;
+}
+// Démo seulement : trois journées fabriquées pour voir l’onglet rempli
+function demoDays(){
+  const ll = (t, p) => [Math.round(t), +(46.9 + p.y / 111200).toFixed(5), +(-71.3 + p.x / 76030).toFixed(5)], line = (id, up) => { const g = GEO.find(x => x.id === id && !!x.lift === up), P = [...g.pts]; return (P[0].z > P[P.length-1].z) === up ? P.reverse() : P; };
+  [[["D","6"],["D","1"],["D","8"],["F","9"],["F","15"],["F","9"]], [["D","2"],["D","6"],["D","6"],["D","8"],["F","11"]], [["D","1"],["D","3"],["D","5"],["D","6"],["D","8"],["F","9"],["F","12"],["F","9"]]].forEach((day, n) => {
+    let t = 0, last = null; const pts = [], go = (P, v) => P.forEach((q, i) => { if(!last){ last = q; pts.push(ll(t, q)); return; } const d = Math.hypot(q.x - last.x, q.y - last.y), k = Math.max(1, Math.ceil(d / (v * 3))); for(let j = 1; j <= k; j++){ t += d / v / k; pts.push(ll(t, {x: last.x + (q.x - last.x) * j / k, y: last.y + (q.y - last.y) * j / k})); } last = q; });
+    day.forEach(([l, tr], i) => { const L = line(l, true); go([L[0]], 3); t += 40 + (i * 37 + n * 23) % 90; if(i === 3) t += 1500; go(L, 5); go(line(tr, false), 7 + (i * 5 + n * 3) % 6); });
+    const r = analyse(pts), date = addDays(todayStr(), -3 * (n + 1)), start = toDate(date).getTime() + 9 * 3600000;
+    send({type: "eventSave", id: "demo0" + n, date, done: true, place: "Le Relais", when: "jour", runs: r.runs.length, vert: r.vert, km: r.km, vmax: r.vmax, mins: r.mins, trails: r.trails, lifts: r.lifts, log: toLog(r.runs, start)}, "Exemple de journée");
+    if(!n){ ls.set(K.last, JSON.stringify(pts)); ls.set("ski-last-day", date); }
+  });
+  skDay = null; render();
+}
+const demoBtn = days => DEMO && !days.length ? `<div class="card"><p style="margin-top:0">Aperçu seulement : remplir l’onglet avec trois journées inventées.</p><button class="btn ghost wide" data-gps="demo">Voir avec un exemple</button></div>` : "";
+function renderGps(){
+  if(scriptV >= 5) loadTrack();
+  const el = $("p-gps"); if(gps && !res) res = analyse(gps.pts);
+  const live = gps && gps.on, days = gpsDays();
+  let H = live ? "" : `<div class="seg">${[["day","Ma journée"],["season","Ma saison"]].map(([k, l]) => `<button data-sk="${k}" aria-pressed="${skView === k}">${l}</button>`).join("")}</div>`;
+  if(!live && skView === "season"){
+    const log = days.flatMap(e => e.log);
+    el.innerHTML = H + (days.length ? statCards(log, days.reduce((a, e) => a + (+e.mins || 0), 0), days.length) : `<div class="card"><p class="empty">Les moyennes de ta saison apparaîtront ici après ta première journée GPS enregistrée.</p></div>` + demoBtn(days)); return;
+  }
+  if(gps){
+    const r = res, log = toLog(r.runs, gps.start), n = log.length, mins = gps.pts.length ? (live ? (Date.now() - gps.start) / 60000 : r.mins) : 0;
+    if(live) H += `<div class="card live"><div class="head"><h2>En piste</h2><span class="pill on">En cours</span></div><div class="huge">${n}</div><p style="text-align:center;margin:0 0 12px">descente${n >= 2 ? "s" : ""}</p><button class="btn big" data-gps="pocket">Mode poche</button><button class="btn ghost wide" data-gps="stop">Terminer ma journée</button><p class="muted" style="margin-bottom:0;text-align:center">${esc(gpsMsg)}${"wakeLock" in navigator ? "" : ". Cet appareil ne peut pas garder l’écran allumé : règle le verrouillage automatique à « Jamais »."}</p></div>`;
+    else H += `<div class="card"><div class="head"><h2>${fmtDate(iso(new Date(gps.start)))}</h2><span class="pill warn">À enregistrer</span></div>${n ? "" : `<p><b>Rien n’a été compté.</b> ${whyNone()}</p>`}${scriptV === 3 ? `<p class="pill warn" style="white-space:normal;display:block">Pour garder le détail de chaque descente, installe d’abord la version 4 du script Google.</p>` : ""}${n ? `<button class="btn big" data-gps="save">Enregistrer cette journée</button>` : ""}<div class="row" style="margin-top:10px">${gps.gpx ? "" : `<button class="btn ghost grow" data-gps="start">Reprendre</button>`}<button class="btn danger grow" data-gps="drop">Supprimer</button></div></div>`;
+    if(n) H += statCards(log, mins, 0, gps.pts); else if(live) H += `<div class="card"><p class="empty">Les données apparaîtront après ta première descente.</p></div>`;
+    el.innerHTML = H + gpsState() + (live ? "" : impCard()); return;
+  }
+  const T = !skDay && trkLive(), e = days.find(x => x.id === skDay) || days[0];
+  if(T){
+    const log = toLog(T.res.runs, T.start), n = log.length;
+    el.innerHTML = H + `<div class="card live"><div class="head"><h2>En direct</h2><span class="pill on">GPSLogger</span></div><div class="huge">${n}</div><p style="text-align:center;margin:0 0 6px">descente${n >= 2 ? "s" : ""}</p><p class="muted" style="text-align:center;margin:0">Dernière position ${ago(T.last)}. La journée s’enregistrera toute seule à la fin.</p></div>` + (n ? statCards(log, T.res.mins, 0, T.rel) : `<div class="card"><p class="empty">Les données apparaîtront après ta première descente.</p></div>`); return;
+  }
+  H += autoCard() + demoBtn(days);
+  if(e){
+    const last = ls.get("ski-last-day") === e.date && ls.json(K.last);
+    H += `<div class="card"><div class="head" style="margin:0"><h2>${fmtDate(e.date)}</h2><span class="pill on">Enregistrée</span></div>${days.length >= 2 ? `<label for="skSel">Voir une autre journée</label><select id="skSel">${days.map(x => `<option value="${x.id}"${x.id === e.id ? " selected" : ""}>${fmtDate(x.date)} · ${pl(x.log.length, "descente")}</option>`).join("")}</select>` : ""}</div>` + statCards(e.log, +e.mins || 0, 0, last || null);
+  }
+  H += `<div class="card">${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}${fold("impgpx", "Importer un fichier GPX", `<p>Au besoin, si une journée n’est pas arrivée toute seule.</p><button class="btn ghost wide" data-gps="import">Choisir le fichier GPX</button>`)}${fold("appgps", "Enregistrer avec l’app Ski", `<p>Sans GPS Logger, l’app peut suivre ta journée elle-même. L’écran doit rester allumé, en mode poche : si le téléphone se verrouille, le GPS s’arrête.</p><button class="btn ghost wide" data-gps="start">Démarrer ma journée</button>`)}</div>`;
+  el.innerHTML = H;
 }
 const ms = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 >= 1 ? " " + pad(Math.round(s % 60)) : ""}` : `${Math.round(s)} s`;
 const toLog = (runs, start) => runs.map(r => { const d = new Date(start + r.t0 * 1000); return {h: pad(d.getHours()) + ":" + pad(d.getMinutes()), l: r.l, p: r.tr.join("+"), z: r.z, d: r.d, s: r.s, v: r.v, w: r.w, m: r.m}; });
-// Une descente : heure, remontée prise (attente, montée), pistes par leur nom, chiffres
-const runCard = (x, i) => { const T = x.p ? x.p.split("+").filter(k => TR[k]) : []; return `<div class="rc"><div class="rn"><b>${i + 1}</b><small>${x.h.replace(/^0/, "").replace(":", " h ")}</small></div><div class="rb">${x.l ? `<div class="rl"><span class="lv lift">${x.l}</span><span>${LI[x.l].name.replace(/ \(.*/, "")}<small>${[x.w !== null && x.w !== undefined ? "attente " + ms(x.w) : "", x.m ? "montée " + ms(x.m) : ""].filter(Boolean).join(" · ")}</small></span></div>` : ""}${T.length ? T.map(k => `<div class="rl">${lvl(TR[k])}<b>${TR[k].name}</b></div>`).join("") : `<div class="muted">Piste non reconnue</div>`}<small>${x.z} m · ${nf(x.d / 1000, 1)} km · ${ms(x.s)}<br>moyenne ${x.s ? Math.round(x.d / x.s * 3.6) : "–"} km/h · max ${x.v} km/h</small></div></div>`; };
+// Une descente : l’essentiel sur une ligne, tout le reste au toucher
+const runCard = (x, i) => `<details class="rc" data-fold="rc${i}"${opened["rc" + i] ? " open" : ""}><summary><span class="rn"><b>${i + 1}</b><small>${x.h.replace(/^0/, "").replace(":", " h ")}</small></span>${pIco(x.p)}<span class="nm"><b>${pName(x.p)}</b><small>${ms(x.s)} · max ${x.v} km/h</small></span></summary><div class="rd">${[x.l && LI[x.l] ? ["Remontée", LI[x.l].name] : null, x.m ? ["Montée", ms(x.m)] : null, x.w !== null && x.w !== undefined ? [x.w > PAUSE ? "Pause et attente" : "Attente", ms(x.w)] : null, ["Temps de descente", ms(x.s)], ["Distance", nf(x.d / 1000, 1) + " km"], ["Dénivelé", nf(x.z) + " m"], ["Vitesse moyenne", kmh(x.d, x.s) + " km/h"], ["Vitesse max", x.v + " km/h"]].filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div></details>`;
 function logSum(log){
-  const w = log.filter(x => x.w !== null && x.w !== undefined), by = {}; log.forEach(x => { if(x.l){ const o = by[x.l] = by[x.l] || {n: 0, w: 0, c: 0, m: 0}; o.n++; o.m += x.m; if(x.w !== null && x.w !== undefined){ o.w += x.w; o.c++; } } });
+  const w = log.filter(x => x.w !== null && x.w !== undefined && x.w <= PAUSE), by = {}; log.forEach(x => { if(x.l){ const o = by[x.l] = by[x.l] || {n: 0, w: 0, c: 0, m: 0}; o.n++; o.m += x.m; if(x.w !== null && x.w !== undefined && x.w <= PAUSE){ o.w += x.w; o.c++; } } });
   return {by, wait: w.length ? w.reduce((a, x) => a + x.w, 0) / w.length : null};
 }
 const liftDetail = (lifts, log) => { const S = logSum(log), tot = Object.values(lifts).reduce((a, b) => a + b, 0); return `<div class="head"><h2>Mes remontées</h2><b>${tot} au total</b></div>` + LIFTS.filter(l => lifts[l.id]).sort((a, b) => lifts[b.id] - lifts[a.id]).map(l => { const o = S.by[l.id]; return `<div class="tr" style="cursor:default"><span class="lv lift">${l.id}</span><span class="nm"><b>${l.name}</b>${o ? `<small>${[o.c ? "attente moyenne " + ms(o.w / o.c) : "", "montée " + ms(o.m / o.n)].filter(Boolean).join(" · ")}</small>` : ""}</span><b>${lifts[l.id]} fois</b></div>`; }).join(""); };
@@ -936,9 +1055,9 @@ function gpsSave(){
   dayForm({...old, id: old.id, date: t, done: true, when: old.when && old.done && old.when !== when ? "mixte" : when, runs: (had ? +old.runs || 0 : 0) + r.runs.length, vert: (had ? +old.vert || 0 : 0) + r.vert, km: Math.round(((had ? +old.km || 0 : 0) + r.km) * 10) / 10,
     vmax: Math.max(had ? +old.vmax || 0 : 0, r.vmax), mins: (had ? +old.mins || 0 : 0) + r.mins, log: [...(had ? old.log || [] : []), ...toLog(r.runs, gps.start)], trails: had ? add(old.trails, r.trails) : r.trails, lifts: had ? add(old.lifts || {}, r.lifts) : r.lifts}, true);
 }
-function gpsClear(keep){ if(keep) ls.set(K.last, JSON.stringify(gps.pts)); watchOff(); gps = null; res = null; ls.del(K.gps); render(); }
+function gpsClear(keep){ if(keep){ ls.set(K.last, JSON.stringify(gps.pts)); ls.set("ski-last-day", iso(new Date(gps.start))); skDay = null; } watchOff(); gps = null; res = null; ls.del(K.gps); render(); }
 let impMsg = "";
-const impCard = () => `<div class="card"><h2>Importer un fichier GPX</h2><p>Tu enregistres déjà avec une montre ou une autre app ? Importe la trace : l’analyse est la même, et ton téléphone peut rester verrouillé.</p>${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}<button class="btn ghost wide" data-gps="import">Choisir un fichier GPX</button></div>`;
+const impCard = () => `<div class="card"><h2>${gps ? "Importer un autre fichier" : "Importer ma journée"}</h2>${impMsg ? `<p class="pill warn" id="impMsg" style="white-space:normal;display:block">${esc(impMsg)}</p>` : ""}<button class="btn ${gps ? "ghost wide" : "big"}" data-gps="import">Choisir le fichier GPX</button>${gps ? "" : fold("gpslog", "Comment faire avec GPS Logger", `<ol class="steps"><li>Au Relais, ouvre <b>GPS Logger</b> dehors et attends le signal.</li><li>Touche <b>Record</b>, verrouille le téléphone et skie.</li><li>À la fin, arrête l’enregistrement et exporte la trace en <b>GPX</b>.</li><li>Reviens ici et choisis ce fichier.</li></ol>`)}</div>`;
 // GPX (trkpt, rtept, wpt), TCX (Trackpoint) ou KML (gx:Track)
 function importGpx(txt, name){
   const x = new DOMParser().parseFromString(String(txt).replace(/^[\uFEFF\s]+/, ""), "text/xml"), all = (n, t) => [...n.getElementsByTagNameNS("*", t)], one = (n, t) => { const m = all(n, t)[0]; return m ? m.textContent.trim() : ""; };
@@ -1263,8 +1382,10 @@ $("app").addEventListener("click", e => {
   else if(d.gps === "start") gpsStart(); else if(d.gps === "stop") gpsStop(); else if(d.gps === "save") needAdmin(gpsSave);
   else if(d.gps === "drop"){ if(confirm("Supprimer ce suivi sans l’enregistrer ?")) gpsClear(); }
   else if(d.gps === "pocket"){ $("pocket").hidden = false; wake(); renderPocket(); if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
+  else if(d.gps === "demo"){ if(DEMO) demoDays(); }
   else if(d.gps === "export") exportGpx();
   else if(d.gps === "import"){ $("gpxFile").value = ""; $("gpxFile").click(); }
+  else if(d.sk){ skView = d.sk; render(); window.scrollTo(0, 0); }
   else if(d.sea){ seaView = d.sea; render(); }
   else if(d.more){ if(d.more === "days") allDays = !allDays; else allTrails = !allTrails; render(); }
   else if(d.cal){ const x = new Date(calY, calM + +d.cal, 1); calY = x.getFullYear(); calM = x.getMonth(); render(); }
@@ -1280,7 +1401,7 @@ $("app").addEventListener("change", async e => {
   if(e.target.dataset.li !== undefined){ const k = logKey(logData[+e.target.dataset.li]); if(e.target.checked) logSel.add(k); else logSel.delete(k); renderLog(); }
   if(e.target.id === "lgFrom" || e.target.id === "lgTo"){ logF = V("lgFrom"); logT = V("lgTo"); renderLog(); }
   if(e.target.id === "seaSel"){ season = e.target.value; render(); }
-  if(e.target.id === "capH") $("capN").textContent = Math.floor(+e.target.value * 60 / cycleMin().m);
+  if(e.target.id === "skSel"){ skDay = e.target.value; renderGps(); }
 });
 // Champ hors des onglets : un nouvel affichage au retour du sélecteur de fichiers ne le détruit pas
 $("gpxFile").addEventListener("change", async e => {
@@ -1405,13 +1526,13 @@ document.addEventListener("scroll", () => { if(fpInput && !fpInput.isConnected) 
 
 
 // ===================== Démarrage =====================
-async function start(){ render(); loadWx(); await sync(); loadCond(); loadEvents(); }
+async function start(){ render(); loadWx(); await sync(); loadCond(); loadEvents(); loadTrack(); }
 window.addEventListener("online", () => { offline = false; start(); });
 window.addEventListener("offline", renderSync);
 window.addEventListener("resize", () => { vb = null; if(tab === "map" && mapView === "map") paintMap(); });
 window.addEventListener("pagehide", () => saveGps(true));
 document.addEventListener("visibilitychange", () => { if(document.hidden) saveGps(true); else { rewatch(); if($("sheet").hidden) start(); checkUpdate(); } });
-setInterval(() => { if(document.hidden || !$("sheet").hidden) return; if(queue.length || Date.now() - +(ls.get(K.dataAt) || 0) > 120000) sync(); loadCond(); loadWx(); if(tab === "gps" && gps && gps.on) renderGps(); }, 30000);
+setInterval(() => { if(document.hidden || !$("sheet").hidden) return; if(queue.length || Date.now() - +(ls.get(K.dataAt) || 0) > 120000) sync(); loadCond(); loadWx(); loadTrack(); if(tab === "gps" && gps && gps.on) renderGps(); }, 30000);
 if(!DEMO && "serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => { navigator.serviceWorker.register("ski-sw.js").catch(() => {}); });
 if(gps && gps.on) watchOn();
 if(DEMO){
