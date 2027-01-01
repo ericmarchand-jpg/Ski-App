@@ -255,6 +255,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .stn small,.stc small{display:block;color:var(--muted);font-size:.86rem}.stn b,.stc b{font-size:1.15rem}.chg{color:var(--blue);font-weight:700}
 .stc{background:var(--field)}.stc.on{box-shadow:inset 0 0 0 2px var(--blue)}
 .cd.done.oth,.leg i.cd.done.oth{background:#6a4fa3;color:#fff}.lv.l0{width:32px;height:32px;min-width:32px;border-radius:50%;background:var(--muted)}
+.g.line.wood{stroke-dasharray:1 9;stroke-linecap:round}
 </style>
 </head>
 <body>
@@ -303,9 +304,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2027-01-01.35", NEED_SCRIPT = 3;
+const APP_VERSION = "2027-01-01.36", NEED_SCRIPT = 3;
 const CHANGELOG = [
-  ["2027-01-01.35", ["Plusieurs stations : Le Relais, Stoneham et Vallée du Parc. Le choix est en haut du premier onglet, et les autres onglets suivent.", "Stoneham : carte interactive, horaire, météo au sommet et pistes reconnues par GPS.", "Mes visites : le calendrier montre toutes tes stations. La passe compte seulement Le Relais."]],
+  ["2027-01-01.36", ["Plusieurs stations : Le Relais, Stoneham et Vallée du Parc. Le choix est en haut du premier onglet, et les autres onglets suivent.", "Stoneham : carte interactive, horaire, météo au sommet et pistes reconnues par GPS.", "Vallée du Parc : carte interactive redessinée d’après la carte officielle.", "Mes visites : le calendrier montre toutes tes stations. La passe compte seulement Le Relais."]],
   ["2026-12-31.34", ["Équipement : un article « Autre » porte le nom que tu veux (Manteau, Gants…), avec deux infos libres à nommer toi-même."]],
   ["2026-12-31.33", ["Équipement : la marque et le modèle sont séparés, dans la liste, la fiche et le formulaire."]],
   ["2026-12-31.32", ["Entretien des skis simplifié : un seul entretien complet (cirage et aiguisage), rappel aux 15 jours de ski.", "Les entretiens sont au calendrier de Mes visites (E)."]],
@@ -374,7 +375,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const pl = (n, s) => `${nf(n)} ${s}${n >= 2 ? "s" : ""}`;
 const hm = m => m >= 60 ? `${Math.floor(m / 60)} h ${pad(Math.round(m % 60))}` : `${Math.round(m)} min`;
 const seasonOf = s => { const y = +s.slice(0,4), a = +s.slice(5,7) >= 7 ? y : y - 1; return `${a}-${String(a + 1).slice(2)}`; };
-const trInfo = (t, d) => t.lvl ? `${LVL[t.lvl]} · ${nf(t.len)} m${d ? ` · dénivelé ${nf(t.drop)} m` : ""}${t.kind ? " · " + t.kind : ""}` : "";
+const trInfo = (t, d) => t.lvl && !t.len ? LVL[t.lvl] + (t.kind ? " · " + t.kind : "") : t.lvl ? `${LVL[t.lvl]} · ${nf(t.len)} m${d ? ` · dénivelé ${nf(t.drop)} m` : ""}${t.kind ? " · " + t.kind : ""}` : "";
 const lvl = t => `<span class="lv l${t.lvl}">${t.id}</span>`;
 
 // ===================== Branchement à la feuille =====================
@@ -533,7 +534,47 @@ const STATIONS = {
   stoneham: {name:"Stoneham", tab:"Stoneham", of:"de Stoneham", at:"à Stoneham", re:/stoneham/i, lat:47.0409, lon:-71.3915, top:593, drop:345, hours:stonehamHours, usual:() => 21.5, main:"ADHI", src:"OpenStreetMap",
     links:{cond:"https://ski-stoneham.com/montagne/conditions/conditions-generales/", sched:"https://ski-stoneham.com/tarifs-et-horaires/", map:"https://ski-stoneham.com/montagne/carte-des-pistes/"}, tr:[["1","Walter Moisan",3,961,247],["1A","Nid du Hibou",3,479,58],["1B","Bon Vivant",2,560,115],["1C","L’Urubu",4,470,150],["2","Les Pionniers",1,613,134],["3","Harfang-des-Neiges",1,147,27],["4","Blondeau",3,697,187],["4B","La Rock ’n Roll",3,1095,281],["4C","La Chouette",1,612,122],["5","Toosey-Chandler",1,253,29],["6","La Randonnée",1,2364,253],["7","La Gonnet",2,1479,303],["7A","Les Merisiers",3,376,80],["7B","Yéti",3,410,82],["8","Le Petit-Champlain",2,1095,188],["8A","La Casimir",1,512,63],["8B","Caribou",2,225,37],["8C","Wapiti",2,451,79],["8D","L’Orignal",2,319,52],["8E","La Biche",2,246,41],["9","Les Cantons",2,1135,236],["9A","La Stoneham",3,399,141],["9B","La St-Adolphe",3,705,191],["9C","Tewkesbury",3,501,160],["9D","Jacques-Cartier",3,636,162],["10","Parc XL",4,614,128],["17","La Boréale",3,222,38],["18","La Traverse",2,407,31],["18A","Short Cut",2,287,26],["19","La Laurentienne",1,2335,330],["19A","La Passerelle",1,185,20],["19B","La Sapinière",3,892,174],["40","La Chûte",3,421,108],["41","La Grande-Virée",2,1553,316],["42","La Marquis",3,862,249],["43","Le Détour",3,372,101],["45","La Dubé",4,911,285],["46","La Bomba",4,1134,319],["47","Zipper",4,615,205],["48","La JP Auclair",4,609,224],["49","Le Monstre",4,1351,322],["LB","La Bossue",3,253,98]], li:[["A","L’Alizé"],["B","Tapis magique B"],["C","Tapis magique C"],["D","L’Éclipse"],["H","La Tempête Express"],["I","L’Aurore boréale"]]},
   vdp: {name:"Vallée du Parc", tab:"V. du Parc", of:"de Vallée du Parc", at:"à Vallée du Parc", re:/vall[ée]e.du.parc/i, lat:46.6153, lon:-72.7972, top:335, drop:168, hours:vdpHours, usual:w => w >= 3 ? 21.5 : 16,
-    links:{cond:"https://www.valleeduparc.com/conditions", sched:"https://www.valleeduparc.com/horaires", map:"https://www.valleeduparc.com/conditions"}, tr:[["1","Cap Breton",0,0,0],["2","Mauricie",0,0,0],["3","Forillon",0,0,0],["4","Vieilles Forges",0,0,0],["5","Prince Édouard",0,0,0],["6","Prince Albert",0,0,0],["7","Buffalo",0,0,0],["8","Kootenay",0,0,0],["9","Nahani",0,0,0],["10","Yoho",0,0,0],["11","Banff",0,0,0],["12","Jasper",0,0,0],["13","Glacier",0,0,0],["14","Puskawa",0,0,0],["15","Revelstoke",0,0,0],["16","Fundy",0,0,0],["17","Elk",0,0,0],["18","Pointe Pelée",0,0,0],["19","Richard Grégoire",0,0,0],["20","Archipel",0,0,0],["21","Matteau",0,0,0],["22","Petite Vallée",0,0,0],["23","Desaulniers",0,0,0],["24","Parallèle",0,0,0],["25","Rocheuse",0,0,0],["26","Haut-bois",0,0,0],["27","Yéti",0,0,0],["28","Fée des neiges",0,0,0],["29","Demi-Lune",0,0,0],["30","L’Experte",0,0,0],["31","L’Express",0,0,0],["32","Caribou",0,0,0],["33","Waber",0,0,0],["34","Mattawin",0,0,0]], li:[]}
+    links:{cond:"https://www.valleeduparc.com/conditions", sched:"https://www.valleeduparc.com/horaires", map:"https://www.valleeduparc.com/image/carte-station.webp"}, tr:[["1","Cap Breton",1,0,0,"Parc à neige"],["2","Mauricie",1,0,0],["3","Forillon",2,0,0,"Parc à neige"],["4","Vieilles Forges",2,0,0],["5","Prince Édouard",2,0,0],["6","Prince Albert",2,0,0],["7","Buffalo",2,0,0],["8","Kootenay",3,0,0],["9","Nahani",3,0,0],["10","Yoho",3,0,0],["11","Banff",2,0,0],["12","Jasper",3,0,0],["13","Glacier",3,0,0],["14","Puskawa",1,0,0],["15","Revelstoke",3,0,0,"Sous-bois"],["16","Fundy",3,0,0],["17","Elk",2,0,0,"Sous-bois"],["18","Pointe Pelée",3,0,0,"Sous-bois"],["19","Richard Grégoire",1,0,0,"Pente école"],["20","Archipel",3,0,0],["21","Matteau",3,0,0],["22","Petite Vallée",3,0,0],["23","Desaulniers",3,0,0],["24","Parallèle",3,0,0],["25","Rocheuse",3,0,0,"Sous-bois"],["26","Haut-bois",3,0,0,"Sous-bois"],["27","Yéti",3,0,0,"Sous-bois"],["28","Fée des neiges",2,0,0,"Sous-bois"],["29","Demi-Lune",3,0,0,"Sous-bois"],["30","L’Experte",3,0,0],["31","L’Express",3,0,0],["32","Caribou",3,0,0],["33","Waber",3,0,0],["34","Mattawin",3,0,0,"Sous-bois"]], li:[["D","Tapis magique"],["E","T-bar familial"],["F","Télésiège inter"],["G","Télésiège L’Envolée"],["H","Télésiège expert"]], main:"GFHE", draw:`H|L|247,190 528,782
+G|L|764,117 776,388 793,797
+F|L|786,414 803,763
+E|L|1050,584 842,784
+D|L|893,884 983,884
+33|T|239,193 213,202 187,220 166,248 152,289 155,319 168,357 189,392 202,430 211,490 221,529 232,551 264,588 298,614 341,634
+16|T|239,193 217,211 211,231 224,274 262,325 298,374 324,413 335,443 331,469 333,503 346,550 348,569 343,642 356,685 378,715 397,749 430,784 461,803 501,817
+30|T|239,193 301,345 339,418 368,488 430,624 441,643 506,768 516,790
+20|T|441,643 454,740 461,803
+21|T|255,185 270,180 307,172 341,179 368,199 381,220 399,252 420,276 441,287 467,289 501,304 531,327 561,362 585,402
+12|T|585,402 597,455 602,480 606,566 612,669 611,699 591,740 561,778
+31|T|508,402 540,420 566,452 583,485 598,514 605,538
+10|T|585,402 570,439 561,490 539,525 526,547 519,576 519,660 516,703 507,746 508,767
+23|T|270,180 307,229 335,265 353,287 386,338 441,400 476,456 510,512 526,547
+22|T|353,287 386,290 416,302 446,330 476,364 508,402 527,435 533,482 539,525
+24|T|353,287 356,332 381,402 409,443 446,482 463,520 493,555 519,576
+32|T|581,519 567,637 549,766
+8|T|684,650 661,668 620,706 607,720
+9|T|744,378 679,394 609,426
+7|T|727,102 670,195 640,255 608,330 600,399 610,450 633,485 661,504 677,531
+5|T|747,392 741,429 721,485 714,491 713,514 742,570 755,600 755,624 731,669 726,707 726,729
+6|T|714,491 684,514 677,531 678,557 690,598 710,673 726,729 730,772
+4|T|749,114 754,257 762,365 767,485 771,553 770,583 755,624
+11|T|800,426 825,464 863,525
+3|T|933,353 900,436 863,525 848,547 807,581 755,624
+13|T|769,647 769,697 770,733 763,750 747,764
+14|T|932,333 908,330 874,336 844,347 797,363 770,367
+2|T|776,111 869,223 900,282 932,333 956,365 981,385 1006,410 1027,449 1028,485 1009,565 998,595 907,693 809,792
+2|T|1006,410 1038,397 1061,405
+2|T|1010,566 1044,565 1078,576
+1|T|793,95 836,108 879,140 921,194 956,260 985,325 1038,369 1062,407 1083,452 1071,539 1078,576 1096,622 1089,658 1078,675 1032,700 955,735 857,802
+19|T|983,905 893,905
+25|T|232,222 252,300
+26|T|195,260 240,375
+27|T|308,410 318,545
+34|T|275,610 335,705
+28|T|925,440 880,540
+15|T|850,370 875,470
+17|T|655,425 690,490
+18|T|748,440 750,540
+29|T|662,540 655,610`}
 };
 // Horaires officiels 2026-27, lus le 1er janv. 2027. null = pas publié ; [] = fermé.
 function stonehamHours(s){
@@ -654,6 +695,8 @@ LB|T|12254,-9346,472 12322,-9235,433 12343,-9054,374
   return {id, lift: t === "L", pts: p.split(" ").map(s => { const [a, o, z] = s.split(",").map(Number); return {x: o * .7603, y: a * 1.112, z}; })};
 });
 const toXY = (lat, lon) => ({x: (lon + 71.3) * 76030, y: (lat - 46.9) * 111200});   // mètres
+// Carte dessinée d’après le plan officiel (pas de positions réelles : ne sert jamais au GPS)
+const DRAW = !STN.draw ? null : STN.draw.split("\n").map(l => { const [id, t, p] = l.split("|"); return {id, lift: t === "L", pts: p.split(" ").map(s => { const [x, y] = s.split(",").map(Number); return {x, y}; })}; });
 const SEG = [];
 GEO.forEach((g, gi) => { for(let i = 1; i < g.pts.length; i++) SEG.push({gi, a: g.pts[i-1], b: g.pts[i]}); });
 function segDist(p, s){
@@ -834,7 +877,7 @@ function renderHome(){
   } else if(!HERE_R) H += `<p class="muted" style="margin:12px 0 0">Les pistes ouvertes ne sont pas encore lues par l’app pour cette station.</p><div class="row" style="margin-top:12px"><a class="btn grow" href="${STN.links.cond}" target="_blank" rel="noopener">Voir les conditions</a></div>`;
   else if(!condErr) H += `<p class="empty">Chargement des conditions…</p>`;
   if(condErr) H += `<p class="muted">${esc(condErr)}</p>`;
-  H += `<div class="row" style="margin-top:12px"><button class="btn ghost sm grow" data-go="map">${GEO.length ? "Voir la carte" : "Voir les pistes"}</button><button class="btn ghost sm grow" id="reload">Actualiser</button></div></div>`;
+  H += `<div class="row" style="margin-top:12px"><button class="btn ghost sm grow" data-go="map">Voir la carte</button><button class="btn ghost sm grow" id="reload">Actualiser</button></div></div>`;
   const nx = nextEvents()[0];
   if(nx) H += `<div class="card next"><div class="head" style="margin:0"><div><span class="muted">Prochain événement</span><h3>${esc(nx.title)}</h3><span class="muted">${evWhen(nx)}</span></div><button class="btn ghost sm" data-home="events">Tous</button></div></div>`;
   H += `<div class="card"><div class="head"><h2>Météo au sommet</h2><span class="muted">aujourd’hui · ${STN.top} m</span></div>`;
@@ -882,7 +925,9 @@ function proj(p){
 }
 const path = pts => "M" + pts.map(p => p.x.toFixed(0) + " " + p.y.toFixed(0)).join("L");
 let MAP = [], LAB = [];
-function layout(){ MAP = GEO.map(g => ({id: g.id, lift: g.lift, pts: (g.lift && g.id !== "G" ? [g.pts[0], g.pts[g.pts.length - 1]] : g.pts).map(proj)})); LAB = labels().filter((l, i, A) => !A.some(o => o.g.id === l.g.id && o.g.lift === l.g.lift && o.g.pts.length > l.g.pts.length)); }
+// Courbe douce qui passe par tous les points relevés
+const soft = P => P.length < 3 ? P : P.slice(0, -1).flatMap((b, i) => { const a = P[i-1] || b, c = P[i+1], d = P[i+2] || c; return [0, .25, .5, .75].map(t => { const f = k => .5 * (2*b[k] + (c[k]-a[k])*t + (2*a[k]-5*b[k]+4*c[k]-d[k])*t*t + (3*b[k]-a[k]-3*c[k]+d[k])*t*t*t); return {x: f("x"), y: f("y")}; }); }).concat(P[P.length-1]);
+function layout(){ if(DRAW) MAP = DRAW.map(g => ({id: g.id, lift: g.lift, pts: (g.lift ? g.pts : soft(g.pts)).map(p => ({x: p.x, y: p.y * SY}))})); else MAP = GEO.map(g => ({id: g.id, lift: g.lift, pts: (g.lift && g.id !== "G" ? [g.pts[0], g.pts[g.pts.length - 1]] : g.pts).map(proj)})); LAB = labels().filter((l, i, A) => !A.some(o => o.g.id === l.g.id && o.g.lift === l.g.lift && o.g.pts.length > l.g.pts.length)); }
 function labels(){
   const put = [], at = (g, f) => { let L = 0; const s = g.pts.slice(1).map((b, i) => { const l = Math.hypot(b.x - g.pts[i].x, b.y - g.pts[i].y); L += l; return l; }); let r = L * f, i = 0; while(i < s.length - 1 && r > s[i]){ r -= s[i]; i++; } const u = r / s[i], a = g.pts[i], b = g.pts[i + 1]; return {x: a.x + u * (b.x - a.x), y: a.y + u * (b.y - a.y)}; };
   return [...MAP].sort((a, b) => a.pts.length - b.pts.length).map(g => {
@@ -906,8 +951,7 @@ const openBox = () => {
 const stateOf = (g) => { const c = cond && (g.lift ? cond.lifts : cond.trails)[g.id]; return c ? c[slot() ? 1 : 0] : undefined; };
 function renderMap(){
   const el = $("p-map"), link = HERE_R ? "" : `<a class="btn ghost wide" href="${STN.links.map}" target="_blank" rel="noopener">Carte et conditions officielles</a>`;
-  if(!GEO.length){ el.innerHTML = `<div class="card"><h2>Pistes ${STN.of}</h2><p style="margin-bottom:0">${TRAILS.length} pistes, selon le site de la station. Leurs tracés ne sont pas publiés : pas de carte interactive, ni de comptage par GPS.</p>${link}</div>` + lists(); return; }
-  if(!HERE_R && mapView === "off") mapView = "map";
+    if(!HERE_R && mapView === "off") mapView = "map";
   const seg = `<div class="seg">${[["map","Interactive"],["list","Liste"],["off","Officielle"]].filter(x => HERE_R || x[0] !== "off").map(([k, l]) => `<button data-map="${k}" aria-pressed="${mapView === k}">${l}</button>`).join("")}</div>`;
   if(mapView === "map"){
     if(!$("mapBox")){
@@ -937,15 +981,16 @@ function paintMap(){
   const box = $("mapBox"); if(!box || !box.clientWidth) return;
   const svg = box.querySelector("svg"); let r = box.clientWidth / box.clientHeight;
   if(!vb){ SY = 1; layout(); let f = fitBox(); if(innerWidth < 900){ box.style.height = Math.round(Math.min(innerHeight * .6, box.clientWidth * f.h * 1.5 / f.w)) + "px"; } else box.style.height = ""; r = box.clientWidth / box.clientHeight; SY = Math.max(1, Math.min(1.7, f.w / r / f.h)); layout(); f = fitBox(); let {x, y, w, h} = f; if(w / h < r){ const n = h * r; x -= (n - w) / 2; w = n; } else { const n = w / r; y -= (n - h) / 2; h = n; } vb = {x, y, w, h}; home = {...vb}; }
-  const cls = g => (g.lift ? "lift" : "l" + TR[g.id].lvl) + (stateOf(g) !== undefined && stateOf(g) !== 1 ? " shut" : "");
+  const cls = g => (g.lift ? "lift" : "l" + TR[g.id].lvl + (DRAW && TR[g.id].kind === "Sous-bois" ? " wood" : "")) + (stateOf(g) !== undefined && stateOf(g) !== 1 ? " shut" : "");
   const tr = MAP.filter(g => !g.lift && shown(g)), li = MAP.filter(g => g.lift && shown(g)), S = sel && MAP.filter(g => (g.lift ? "L" : "T") + g.id === sel), trk = gps ? gps.pts : ls.json(K.last);
   svg.innerHTML = `<g>${tr.map(g => `<path class="g bed" d="${path(g.pts)}"/>`).join("")}</g>${S ? S.map(g => `<path class="g sel" d="${path(g.pts)}"/>`).join("") : ""}
     ${tr.map(g => `<path class="g line ${cls(g)}" d="${path(g.pts)}"/>`).join("")}${li.map(g => `<path class="g ${cls(g)}" style="opacity:${cls(g).includes("shut") ? .4 : 1}" d="${path(g.pts)}"/>`).join("")}
     ${trk && trk.filter(p => onHill(toXY(p[1], p[2]))).length > 1 ? `<path class="g track" d="${path(trk.map(p => toXY(p[1], p[2])).filter(onHill).map(proj))}"/>` : ""}
-    ${HERE_R ? `<g class="k" ${at(4071, 8)}><text class="place" y="26">Chalet central</text></g><g class="k" ${at(3777, -363)}><text class="place" y="26" style="text-anchor:end" x="20">Secteur ouest</text></g><g class="k" ${at(3380, 640)}><text class="place" y="-26">Sommet 429 m</text></g>` : `<g class="k" ${at(12600, -8390)}><text class="place" y="34">Base 248 m</text></g><g class="k" ${at(14100, -9140)}><text class="place" y="-26" x="20" style="text-anchor:end">Sommet 593 m</text></g>`}
+    ${DRAW ? `<g class="k" data-x="690" data-y="${835 * SY}"><text class="place">Chalet</text></g><g class="k" data-x="760" data-y="${80 * SY}"><text class="place" y="-6">Sommet</text></g>` : HERE_R ? `<g class="k" ${at(4071, 8)}><text class="place" y="26">Chalet central</text></g><g class="k" ${at(3777, -363)}><text class="place" y="26" style="text-anchor:end" x="20">Secteur ouest</text></g><g class="k" ${at(3380, 640)}><text class="place" y="-26">Sommet 429 m</text></g>` : `<g class="k" ${at(12600, -8390)}><text class="place" y="34">Base 248 m</text></g><g class="k" ${at(14100, -9140)}><text class="place" y="-26" x="20" style="text-anchor:end">Sommet 593 m</text></g>`}
     ${LAB.filter(l => shown(l.g)).map(l => `<g class="k lb ${cls(l.g)}" data-x="${l.x}" data-y="${l.y}">${shape(l.g.lift ? 0 : TR[l.g.id].lvl, l.g.lift)}<text>${l.g.id}</text></g>`).join("")}
     ${hereP && onHill(hereP) ? `<g class="k" data-x="${proj(hereP).x}" data-y="${proj(hereP).y}"><circle r="15" fill="var(--sun)" opacity=".35"/><circle r="7" fill="var(--sun)" stroke="var(--board)" stroke-width="2.5"/></g>` : ""}`;
   view(); pick(); document.querySelectorAll("#mapSide .tr").forEach(x => x.classList.toggle("cur", x.dataset.pick === sel));
+  if(DRAW){ $("mapNote").innerHTML = `Redessinée d’après la <a href="${STN.links.map}" target="_blank" rel="noopener">carte officielle</a> de la station. Pointillé : sous-bois, endroit approximatif.`; return; }
   const miss = TRAILS.filter(t => !GEO.some(g => g.id === t.id) && shown(t)).map(t => t.id).join(", ");
   $("mapNote").innerHTML = `${cond && !onlyOpen ? "Pâle : fermé. " : ""}${miss ? `Sans tracé : ${miss}. ` : ""}Tracés approximatifs © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>${HERE_R ? "" : `. Niveaux selon OpenStreetMap, à comparer avec la <a href="${STN.links.map}" target="_blank" rel="noopener">carte officielle</a>`}`;
 }
@@ -1191,7 +1236,7 @@ function renderGps(){
     el.innerHTML = H + gpsState() + (live ? "" : impCard()); return;
   }
   const stop = stopBanner(); H += elseBanner() + stop;
-  if(!GEO.length){ el.innerHTML = H + `<div class="card"><h2>${STN.name}</h2><p>Ici, le GPS ne peut pas reconnaître les pistes : leurs tracés ne sont pas publiés. Note ta journée à la main.</p><button class="btn wide" data-add="${todayStr()}">Entrer ma journée</button></div>`; return; }
+  if(!GEO.length){ el.innerHTML = H + `<div class="card"><h2>${STN.name}</h2><p>Ici, le GPS ne peut pas reconnaître les pistes : leurs positions exactes ne sont pas publiées. Note ta journée à la main.</p><button class="btn wide" data-add="${todayStr()}">Entrer ma journée</button></div>`; return; }
   const T = !skDay && trkLive(), e = days.find(x => x.id === skDay) || days[0];
   if(T){
     const log = toLog(T.res.runs, T.start), n = log.length;
@@ -1568,7 +1613,7 @@ window.addEventListener("hashchange", importLink);
 // ===================== Choix de la station =====================
 function setStation(k, openId){ ls.set("ski-station", k); try{ if(openId) sessionStorage.setItem("ski-open", openId); else sessionStorage.removeItem("ski-open"); }catch(e){} saveGps(true); location.reload(); }
 function stationSheet(){
-  sheet("Choisir la station", Object.entries(STATIONS).map(([k, x]) => `<button class="stc${k === SK ? " on" : ""}" data-st="${k}"><span><b>${x.name}</b><small>${x.tr.length} pistes · dénivelé ${x.drop} m · ${(h => !h ? "horaire à vérifier" : !h.length ? "fermé aujourd’hui" : fh(h[0]) + " à " + fh(h[1]) + " aujourd’hui")(x.hours(todayStr()))}</small><small>${k === "relais" ? "Tout : conditions, carte, GPS, passe" : k === "stoneham" ? "Carte et GPS. Conditions sur le site" : "Liste des pistes. Ni carte ni GPS"}</small></span>${k === SK ? `<span class="pill on">Choisie</span>` : ""}</button>`).join(""));
+  sheet("Choisir la station", Object.entries(STATIONS).map(([k, x]) => `<button class="stc${k === SK ? " on" : ""}" data-st="${k}"><span><b>${x.name}</b><small>${x.tr.length} pistes · dénivelé ${x.drop} m · ${(h => !h ? "horaire à vérifier" : !h.length ? "fermé aujourd’hui" : fh(h[0]) + " à " + fh(h[1]) + " aujourd’hui")(x.hours(todayStr()))}</small><small>${k === "relais" ? "Tout : conditions, carte, GPS, passe" : k === "stoneham" ? "Carte et GPS. Conditions sur le site" : "Carte des pistes. Pas de comptage par GPS"}</small></span>${k === SK ? `<span class="pill on">Choisie</span>` : ""}</button>`).join(""));
   $("shBody").querySelectorAll("[data-st]").forEach(b => { b.onclick = () => b.dataset.st === SK ? closeSheet() : setStation(b.dataset.st); });
 }
 document.querySelector("header .season").textContent = STN.name + " · 2026-27";
