@@ -228,7 +228,7 @@ button{overflow-wrap:normal}.card.next .btn{flex:none}
 /* Skier */
 .nums.big b{font-size:min(1.7rem,7vw)}
 .tbar{display:flex;gap:2px;height:22px;border-radius:7px;overflow:hidden;margin:12px 0 8px}.tbar i{min-width:3px}
-.leg{display:flex;align-items:center;gap:10px;padding:5px 0}.leg i{width:14px;height:14px;border-radius:4px;flex:none}.leg span{flex:1}.leg small{color:var(--muted);width:42px;text-align:right}
+.tl{display:flex;align-items:center;gap:10px;padding:5px 0}.tl i{width:14px;height:14px;border-radius:4px;flex:none}.tl span{flex:1}.tl small{color:var(--muted);width:42px;text-align:right}
 .sk,.rc summary{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.sk .nm,.rc .nm{flex:1;min-width:0;line-height:1.3}.sk small,.rc small{display:block;color:var(--muted);font-size:.86rem;font-weight:400}.sk .x{font:800 1.5rem/1 "Barlow Condensed",sans-serif}
 .icos{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 56px}.lv.unk{width:32px;height:32px;border-radius:50%;background:var(--muted)}
 .rc summary{list-style:none;cursor:pointer;min-height:54px}.rc summary::-webkit-details-marker{display:none}.rc summary::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px 0;flex:none}.rc[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
@@ -236,7 +236,7 @@ button{overflow-wrap:normal}.card.next .btn{flex:none}
 .rd{background:var(--field);border-radius:10px;padding:6px 12px;margin-bottom:10px}.rd div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.rd span{color:var(--muted)}.rd b{text-align:right}
 .tmap{display:block;width:100%;margin-top:10px;background:var(--wood);border-radius:10px}.tmap .g{opacity:.35;stroke-width:3}.tmap .g.tk{opacity:1;stroke:var(--sun);stroke-width:5}
 .steps{margin:0;padding-left:1.3em}.steps li{margin:6px 0}
-.rcd{border-top:1px solid var(--line);padding:9px 0}.leg.rcd small{display:block;width:auto;text-align:left;font-size:.86rem}.rcd b{font-size:1.1rem;white-space:nowrap}
+.rcd{border-top:1px solid var(--line);padding:9px 0}.tl.rcd small{display:block;width:auto;text-align:left;font-size:.86rem}.rcd b{font-size:1.1rem;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -285,9 +285,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.17", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.18", NEED_SCRIPT = 3;
 const CHANGELOG = [
-  ["2026-12-31.17", ["Skier › Ma saison : statistiques globales et records.", "Si la localisation est refusée, l’app le dit tout de suite au lieu de rester à zéro."]],
+  ["2026-12-31.18", ["Skier › Ma saison : statistiques globales et records.", "Si la localisation est refusée, l’app le dit tout de suite au lieu de rester à zéro."]],
   ["2026-12-31.16", ["Skier, refait au complet et plus simple : on importe GPS Logger, puis on voit descentes, durée, vitesses, pistes et remontées. Le détail est replié.", "Ma saison : les moyennes de toutes tes journées GPS.", "Une attente de plus de 10 minutes compte comme une pause."]],
   ["2026-12-31.15", ["Mêmes symboles que le plan officiel : rond vert, carré bleu, losange noir, double losange noir."]],
   ["2026-12-31.14", ["Carte : Recadrer est au-dessus de la carte."]],
@@ -928,7 +928,7 @@ function statCards(log, mins, days, pts){
   let H = `<div class="card"><div class="nums big">${stat(n, "", n >= 2 ? "descentes" : "descente")}${stat(hm(mins), "", "durée")}${stat(nf(vert), "m", "dénivelé")}${stat(top ? top.v : 0, "km/h", "vitesse max")}${stat(kmh(dist, down), "km/h", "vitesse moy.")}${days ? stat(days, "", days >= 2 ? "journées" : "journée") + stat(nf(dist / 1000, 1), "km", "en descente") + stat(nf(n / days, 1), "", "descentes / jour") + stat(nf(vert / days), "m", "dénivelé / jour") : stat(nf(dist / 1000, 1), "km", "en descente")}</div></div>`;
   if(!n) return H;
   const part = [["Descente", down, "var(--blue)"], ["Remontée", up, "var(--red)"], ["Attente", wait, "var(--sun)"], ["Pauses et autre", rest, "var(--line)"]].filter(x => x[1] >= 30);
-  const time = `<div class="tbar" role="img" aria-label="${part.map(x => x[0] + " " + Math.round(x[1] / tot * 100) + " %").join(", ")}">${part.map(x => `<i style="flex:${x[1]};background:${x[2]}"></i>`).join("")}</div>${part.map(x => `<div class="leg"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${hm(x[1] / 60)}</b><small>${Math.round(x[1] / tot * 100)} %</small></div>`).join("")}`;
+  const time = `<div class="tbar" role="img" aria-label="${part.map(x => x[0] + " " + Math.round(x[1] / tot * 100) + " %").join(", ")}">${part.map(x => `<i style="flex:${x[1]};background:${x[2]}"></i>`).join("")}</div>${part.map(x => `<div class="tl"><i style="background:${x[2]}"></i><span>${x[0]}</span><b>${hm(x[1] / 60)}</b><small>${Math.round(x[1] / tot * 100)} %</small></div>`).join("")}`;
   const by = {}; log.forEach(x => { (by[x.p || ""] = by[x.p || ""] || []).push(x); });
   H += `<div class="card"><h2>Pistes skiées</h2>${Object.entries(by).sort((x, y) => y[1].length - x[1].length).map(([p, a]) => `<div class="sk">${pIco(p)}<div class="nm"><b>${pName(p)}</b><small>${ms(avg(a.map(x => x.s)))}${a.length >= 2 ? " en moyenne" : ""} · max ${Math.max(...a.map(x => x.v))} km/h</small></div><b class="x">×${a.length}</b></div>`).join("")}</div>`;
   const L = {}; log.forEach(x => { if(x.l && LI[x.l]) (L[x.l] = L[x.l] || []).push(x); });
@@ -936,7 +936,7 @@ function statCards(log, mins, days, pts){
   if(lk.length) H += `<div class="card"><h2>Remontées utilisées</h2>${lk.map(([l, a]) => { const w = a.filter(x => x.w !== null && x.w !== undefined && x.w <= PAUSE).map(x => x.w); return `<div class="sk"><span class="icos"><span class="lv lift">${l}</span></span><div class="nm"><b>${LI[l].name}</b><small>montée ${ms(avg(a.map(x => x.m)))}${w.length ? ` · attente ${ms(avg(w))}` : ""}${a.length >= 2 ? " en moyenne" : ""}</small></div><b class="x">×${a.length}</b></div>`; }).join("")}</div>`;
   if(days){
     const E = gpsDays(), best = (L, f) => L.reduce((a, x) => a === null || f(x) > f(a) ? x : a, null), one = E.flatMap(e => e.log.map(x => ({...x, date: e.date}))), f = best(one, x => x.v), q = best(one, x => x.s >= 30 ? x.d / x.s : 0), l = best(one, x => x.d), D1 = best(E, e => e.log.length), D2 = best(E, e => e.log.reduce((a, x) => a + x.z, 0)), fav = Object.entries(by).filter(x => x[0]).sort((x, y) => y[1].length - x[1].length)[0];
-    const rec = (k, v, sm) => `<div class="leg rcd"><span>${k}<small>${sm}</small></span><b>${v}</b></div>`;
+    const rec = (k, v, sm) => `<div class="tl rcd"><span>${k}<small>${sm}</small></span><b>${v}</b></div>`;
     H += `<div class="card"><h2>Mes records</h2>${rec("Vitesse max", f.v + " km/h", `${pName(f.p)}, ${fmtShort(f.date)}`)}${rec("Descente la plus rapide", kmh(q.d, q.s) + " km/h", `en moyenne, ${pName(q.p)}, ${fmtShort(q.date)}`)}${rec("Plus longue descente", nf(l.d / 1000, 1) + " km", `${pName(l.p)}, ${fmtShort(l.date)}`)}${rec("Plus grosse journée", pl(D1.log.length, "descente"), fmtDate(D1.date))}${rec("Plus de dénivelé", nf(D2.log.reduce((a, x) => a + x.z, 0)) + " m", fmtDate(D2.date))}${fav ? rec("Piste préférée", "×" + fav[1].length, pName(fav[0])) : ""}</div>`;
   }
   // Le reste est replié
