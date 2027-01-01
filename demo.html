@@ -287,9 +287,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.21", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.22", NEED_SCRIPT = 3;
 const CHANGELOG = [
-  ["2026-12-31.21", ["Skier, en direct : nombre de positions reçues, et si tu es sur les pistes ou non.", "L’ancien suivi GPS par l’app est enlevé : GPSLogger le remplace."]],
+  ["2026-12-31.22", ["Skier, en direct : nombre de positions reçues, et si tu es sur les pistes ou non.", "L’ancien suivi GPS par l’app est enlevé : GPSLogger le remplace.", "Le trajet en auto et le temps au stationnement ne comptent pas."]],
   ["2026-12-31.20", ["Skier : bouton pour télécharger GPSLogger directement, et étapes plus claires."]],
   ["2026-12-31.19", ["Skier : avec GPSLogger et la version 5 du script, les positions arrivent en direct et la journée s’enregistre toute seule. Rien à importer."]],
   ["2026-12-31.18", ["Skier › Ma saison : statistiques globales et records.", "Si la localisation est refusée, l’app le dit tout de suite au lieu de rester à zéro."]],
@@ -569,6 +569,7 @@ function locate(p){
 // ===================== Analyse d’une journée GPS =====================
 // pts : [[t en s, lat, lon], …]. Une descente = au moins 30 m de dénivelé négatif entre deux montées.
 const H = 30;
+const TOPS = GEO.filter(g => g.lift).map(g => g.pts.reduce((a, p) => p.z > a.z ? p : a));   // haut de chaque remontée
 function analyse(pts){
   const P = [];
   for(const [t, lat, lon] of pts){
@@ -622,11 +623,15 @@ function analyse(pts){
     // remontée prise juste avant, et attente depuis la fin de la descente précédente
     const up = rides.filter(q => q.b <= a + 1).pop(), prev = out.runs[out.runs.length - 1];
     if(up && (!prev || up.t0 >= prev.t1)){ r.l = up.k; r.m = up.t1 - up.t0; if(prev && up.t0 - prev.t1 < 5400) r.w = Math.max(0, up.t0 - prev.t1); }
+    // Auto, marche vers le stationnement : sans remontée avant, et sans partir du haut d’une remontée, ce n’est pas une descente
+    if(!r.l && !TOPS.some(q => Math.hypot(q.x - P[a].x, q.y - P[a].y) < 90)){ tr.forEach(k => { if(!--out.trails[k]) delete out.trails[k]; }); continue; }
     out.runs.push(r);
     out.vert += top - zb; out.km += dist / 1000;
   }
   out.vmax = Math.max(0, ...out.runs.map(r => r.v));
-  out.vert = Math.round(out.vert); out.km = Math.round(out.km * 10) / 10; out.vmax = Math.round(out.vmax); out.mins = Math.round((P[P.length-1].t - P[0].t) / 60);
+  out.vert = Math.round(out.vert); out.km = Math.round(out.km * 10) / 10; out.vmax = Math.round(out.vmax); // Durée : du départ de la première remontée à la fin de la dernière descente, pas le temps au stationnement
+  const R = out.runs, first = R.length ? rides.find(q => q.k && q.t0 <= R[0].t0) : null;
+  out.mins = R.length ? Math.round((R[R.length-1].t1 - Math.min(R[0].t0, first ? first.t0 : 1e9)) / 60) : 0;
   return out;
 }
 // ===================== Conditions et météo =====================
