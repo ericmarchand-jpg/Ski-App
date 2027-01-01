@@ -307,8 +307,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N (N repart à 1 chaque jour), et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2027-01-01.7", NEED_SCRIPT = 3;
+const APP_VERSION = "2027-01-01.8", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2027-01-01.8", ["La fenêtre d’une date est plus courte : pistes, descentes, durée, remontées et note sont sous « Ajouter des détails »."]],
   ["2027-01-01.7", ["Quand tu touches une date : coche J’ai skié, Entretien des skis, ou les deux.", "Toucher à l’extérieur d’une fenêtre la ferme. Si tu as changé quelque chose, l’app te demande avant."]],
   ["2027-01-01.6", ["La durée compte seulement le temps de ski : les arrêts de plus de 15 minutes (dîner, retour à la maison) sont enlevés.", "Une arrivée en auto avec le GPS allumé n’est plus comptée comme une descente."]],
   ["2027-01-01.5", ["La journée s’inscrit toute seule au calendrier dès que le GPS te voit à la station. Les descentes s’ajoutent ensuite.", "Tes corrections à la main restent, même si le GPS ajoute d’autres descentes. Une journée effacée ne revient pas."]],
@@ -1518,15 +1519,15 @@ function dayForm(e, fromGps){
   sheet(e.id ? "Modifier la journée" : "Ajouter une journée", `${inp("fDate", "Date", e.date, 'type="date"')}
     <div class="what" id="fWhat">${e.id ? "" : `<label class="chk"><input type="checkbox" id="fSkied" checked>J’ai skié</label>`}<label class="chk"><input type="checkbox" id="fCare">Entretien des skis</label></div><p class="muted" id="careTxt" style="margin:2px 0 0" hidden>Cirage et aiguisage.</p>
     <div id="fMoment"><label id="lbW">Moment</label><div class="seg" id="fWhen" role="group" aria-labelledby="lbW" style="margin:0">${[["jour","Jour"],["soir","Soir"],["mixte","Les deux"]].map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${when === k}">${l}</button>`).join("")}</div></div>
-    <div id="skied"><div class="head" style="margin:12px 0 4px"><label id="lbT" style="margin:0">Pistes faites</label><div class="seg" id="trMode" style="margin:0;width:180px"><button type="button" data-n="0" aria-pressed="${!names}">Numéros</button><button type="button" data-n="1" aria-pressed="${names}">Noms</button></div></div><p class="muted" id="trTxt" style="margin:0 0 6px" aria-live="polite">${count().txt}</p><div class="tgrid${names ? " nms" : ""}" id="picks" role="group" aria-labelledby="lbT">${grid()}</div><div id="trMine">${mine()}</div>
+    <div id="skied"><details class="fold" id="fDet"${(e.id && isDone(e)) || fromGps || tab === "gps" ? " open" : ""}><summary>Ajouter des détails</summary><div><p class="muted" style="margin:0">Tout est facultatif. Le GPS les remplit s’il était allumé.</p><div class="head" style="margin:12px 0 4px"><label id="lbT" style="margin:0">Pistes faites</label><div class="seg" id="trMode" style="margin:0;width:180px"><button type="button" data-n="0" aria-pressed="${!names}">Numéros</button><button type="button" data-n="1" aria-pressed="${names}">Noms</button></div></div><p class="muted" id="trTxt" style="margin:0 0 6px" aria-live="polite">${count().txt}</p><div class="tgrid${names ? " nms" : ""}" id="picks" role="group" aria-labelledby="lbT">${grid()}</div><div id="trMine">${mine()}</div>
     <label id="lbR" style="margin-top:16px">Nombre de descentes</label><div class="step" role="group" aria-labelledby="lbR"><button type="button" class="btn ghost" data-s="-1" aria-label="Une de moins">−</button><output id="fRuns" aria-live="polite"></output><button type="button" class="btn ghost" data-s="1" aria-label="Une de plus">+</button><button type="button" class="btn ghost" data-s="5" aria-label="Cinq de plus">+5</button></div><p class="muted" id="runTxt" style="margin:4px 0 0"></p>
     <label id="lbH">Durée</label><div class="step" role="group" aria-labelledby="lbH"><button type="button" class="btn ghost" data-h="-30" aria-label="30 minutes de moins">−</button><output id="fHrs" aria-live="polite"></output><button type="button" class="btn ghost" data-h="30" aria-label="30 minutes de plus">+</button><button type="button" class="btn ghost" data-h="60" aria-label="Une heure de plus">+1 h</button></div>
     <label id="lbL"${LIFTS.length ? "" : " hidden"}>Remontées</label><div id="liMine" role="group" aria-labelledby="lbL">${lifts()}</div>
     ${(e.log || []).length ? `<details class="fold"><summary>Détail des ${e.log.length} descentes (GPS)</summary><div>${e.log.map(runCard).join("")}</div></details>` : ""}
-    <details class="fold" id="fMore"><summary>Endroit et note</summary><div>
+    <div id="fMore">
       ${inp("fPlace", "Endroit", e.place || STN.name)}${MULTI ? `<p class="muted" style="margin:4px 0 0">Pour choisir les pistes d’une autre station, change d’abord de station dans le premier onglet.</p>` : ""}
       ${sk.length > 1 ? `<label for="fSki">Skis</label><select id="fSki">${sk.map(s => `<option value="${s.id}"${e.ski === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>` : ""}
-      <label for="fNote">Note</label><textarea id="fNote" maxlength="500">${esc(e.note || "")}</textarea></div></details></div>`, () => {
+      <label for="fNote">Note</label><textarea id="fNote" maxlength="500">${esc(e.note || "")}</textarea></div></div></details></div>`, () => {
     const date = V("fDate"), done = !!date && date <= t, ski = !done || skiOn(), care = done && $("fCare").checked;
     if(!date) return "Choisis une date.";
     if(!ski && !care && !maintIds(date).length) return "Coche au moins une case.";
