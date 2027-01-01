@@ -195,6 +195,8 @@ a{color:var(--blue)}
 
 
 
+.card.next{background:#ffe27a;border-color:#e0b400;color:#2a1f00}.card.next .muted{color:#5c4700}.card.next .btn{background:transparent;border-color:#5c4700;box-shadow:inset 0 0 0 1.5px #5c4700;color:#2a1f00}
+[data-theme=dark] .card.next{background:#e8c85c;border-color:#e8c85c}
 </style>
 </head>
 <body>
@@ -243,8 +245,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.5", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.6", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.6", ["Le Relais : la fenêtre du prochain événement est en jaune."]],
   ["2026-12-31.5", ["Pistes : choix Jour ou Soir, au lieu de suivre seulement l’heure.", "Si rien n’est ouvert, l’app le dit au lieu de montrer une carte vide."]],
   ["2026-12-31.4", ["Importer un GPX : corrigé, le fichier choisi était perdu au retour dans l’app et rien ne se passait."]],
   ["2026-12-31.3", ["Importer un GPX : tous les fichiers peuvent être choisis (Android les grisait parfois), même si une journée est déjà arrêtée.", "Si l’import échoue, l’app dit exactement pourquoi."]],
@@ -640,7 +643,7 @@ function renderHome(){
   if(condErr) H += `<p class="muted">${esc(condErr)}</p>`;
   H += `<div class="row" style="margin-top:12px"><button class="btn ghost sm grow" data-go="map">Voir la carte</button><button class="btn ghost sm grow" id="reload">Actualiser</button></div></div>`;
   const nx = nextEvents()[0];
-  if(nx) H += `<div class="card"><div class="head" style="margin:0"><div><span class="muted">Prochain événement</span><h3>${esc(nx.title)}</h3><span class="muted">${evWhen(nx)}</span></div><button class="btn ghost sm" data-home="events">Tous</button></div></div>`;
+  if(nx) H += `<div class="card next"><div class="head" style="margin:0"><div><span class="muted">Prochain événement</span><h3>${esc(nx.title)}</h3><span class="muted">${evWhen(nx)}</span></div><button class="btn ghost sm" data-home="events">Tous</button></div></div>`;
   H += `<div class="card"><div class="head"><h2>Météo au sommet</h2><span class="muted">429 m</span></div>`;
   if(wx){
     const w = wx.current, i0 = Math.max(0, wx.hourly.time.findIndex(x => x > w.time.slice(0, 13)) - 1);
