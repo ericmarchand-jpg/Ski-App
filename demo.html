@@ -90,7 +90,7 @@ nav .live{color:var(--red)!important}
 #mapBox{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--wood);height:min(48vh,400px);touch-action:none;user-select:none;-webkit-user-select:none}
 #mapBox svg{width:100%;height:100%;display:block;cursor:grab}
 .mz{display:flex;gap:8px;margin-top:8px}.mz button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--board);font-size:1.3rem;font-weight:700;cursor:pointer}
-.mpick{position:absolute;left:8px;right:8px;bottom:8px;background:var(--board);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+.mpick{margin-top:8px;background:var(--board);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center}
 .mpick .nm{flex:1;line-height:1.25}.mpick small{color:var(--muted);display:block}
 .g{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .g.bed{stroke:var(--snow);stroke-width:15}.g.l1{stroke:var(--l1)}.g.l2{stroke:var(--l2)}.g.l3,.g.l4{stroke:var(--l3)}.g.line{stroke-width:4}.g.l4.line{stroke-dasharray:9 7}
@@ -212,6 +212,12 @@ nav button{overflow:hidden;white-space:nowrap}
 button{overflow-wrap:normal}.card.next .btn{flex:none}
 @media(max-width:430px){nav button{font-size:min(.72rem,2.9vw)}}
 @media(max-width:380px){.seg button{font-size:min(.84rem,4.1vw);padding-left:2px;padding-right:2px}}
+.mpick[hidden]{display:none}
+.filt{display:flex;gap:8px;align-items:stretch;margin:10px 0}.filt .seg{margin:0;flex:0 0 42%;max-width:220px}.filt .only{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--board);padding:4px 8px;font-weight:600;font-size:.9rem;line-height:1.15;cursor:pointer;min-height:44px}.filt .only input{width:20px;height:20px;accent-color:var(--blue);flex:none}.filt .only.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.filt .only b{color:var(--good)}
+.cnt{font-family:Barlow,sans-serif;font-weight:500;font-size:.85rem;color:var(--muted);margin-left:4px}
+.tr.cur{background:var(--warnbg);box-shadow:-8px 0 0 var(--warnbg),8px 0 0 var(--warnbg)}
+.page>.filt{column-span:all}
+@media(min-width:900px){.filt{max-width:560px;margin:0 auto 16px}}
 </style>
 </head>
 <body>
@@ -260,8 +266,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.10", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.11", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.11", ["Pistes : filtres au-dessus de la carte, carte plus grande, et noms des pistes ouvertes en dessous.", "Toucher une piste une deuxième fois ferme sa fiche, qui ne cache plus la carte.", "Liste : ouvertes en premier, avec un seul statut."]],
   ["2026-12-31.10", ["Tous les onglets s’adaptent à la largeur du téléphone : la page ne bouge plus de gauche à droite."]],
   ["2026-12-31.9", ["Météo au sommet : la journée seulement, sans le détail par heure."]],
   ["2026-12-31.7", ["Le Relais : la plage horaire est en gros, et un avertissement annonce les jours fermés ou écourtés des 7 prochains jours.", "Le Relais : l’état de la neige sur les pistes ressort en premier, et la neige tombée est en petit.", "Après la fermeture, l’accueil montre les pistes de jour au lieu de zéro.", "Brancher la feuille : on peut coller le lien complet de l’app."]],
@@ -738,36 +745,41 @@ const autoSlot = () => { const h = hours(todayStr()); return isNight() && !(h &&
 let onlyOpen = ls.get("ski-only-open") === "1";   // carte et liste : cacher ce qui est fermé
 const shown = g => !onlyOpen || !cond || stateOf(g) === 1;
 const openBox = () => {
-  if(!cond) return `<div class="offbar" style="text-align:left"><b>« Ouvertes seulement » n’est pas disponible</b><br>L’app n’a pas reçu les conditions du Relais. ${esc(oldScript ? "Le script Google n’est pas à jour : colle le nouveau ski-Code.gs et déploie une nouvelle version." : condErr || "Chargement en cours…")}<br><button class="btn ghost sm" data-reload style="margin-top:8px">Réessayer</button></div>`; const c = [TRAILS.filter(t => stateOf(t) === 1).length, LIFTS.filter(l => stateOf({id: l.id, lift: true}) === 1).length]; const zero = onlyOpen && !c[0] && !c[1]; return `<div class="seg" role="group" aria-label="Moment">${["Jour","Soir"].map((l, i) => `<button data-per="${i}" aria-pressed="${slot() === i}">${l}</button>`).join("")}</div>${zero ? `<div class="offbar" style="text-align:left"><b>Rien d’ouvert ${slot() ? "de soir" : "de jour"}</b><br>Selon Le Relais, ${esc(cond.updated)}. Touche « ${slot() ? "Jour" : "Soir"} » pour voir l’autre période.</div>` : ""}<label class="chk only"><input type="checkbox" data-only${onlyOpen ? " checked" : ""}${cond ? "" : " disabled"}><span><b>Ouvertes seulement</b><small>${cond ? `${pl(c[0], "piste")} et ${pl(c[1], "remontée")} ${slot() ? "de soir" : "de jour"}` : "Conditions pas encore disponibles"}</small></span></label>`; };
+  if(!cond) return `<div class="offbar" style="text-align:left"><b>« Ouvertes seulement » n’est pas disponible</b><br>L’app n’a pas reçu les conditions du Relais. ${esc(oldScript ? "Le script Google n’est pas à jour : colle le nouveau ski-Code.gs et déploie une nouvelle version." : condErr || "Chargement en cours…")}<br><button class="btn ghost sm" data-reload style="margin-top:8px">Réessayer</button></div>`;
+  const n = TRAILS.filter(t => stateOf(t) === 1).length, zero = onlyOpen && !n && !LIFTS.some(l => stateOf({id: l.id, lift: true}) === 1);
+  return `<div class="filt"><div class="seg" role="group" aria-label="Moment">${["Jour","Soir"].map((l, i) => `<button data-per="${i}" aria-pressed="${slot() === i}">${l}</button>`).join("")}</div><label class="only${onlyOpen ? " on" : ""}"><input type="checkbox" data-only${onlyOpen ? " checked" : ""}><span>Ouvertes seulement <b>${n}</b></span></label></div>${zero ? `<div class="offbar" style="text-align:left"><b>Rien d’ouvert ${slot() ? "de soir" : "de jour"}</b><br>Selon Le Relais, ${esc(cond.updated)}. Touche « ${slot() ? "Jour" : "Soir"} » pour voir l’autre période.</div>` : ""}`;
+};
 const stateOf = (g) => { const c = cond && (g.lift ? cond.lifts : cond.trails)[g.id]; return c ? c[slot() ? 1 : 0] : undefined; };
 function renderMap(){
   const el = $("p-map"), seg = `<div class="seg">${[["map","Interactive"],["list","Liste"],["off","Officielle"]].map(([k, l]) => `<button data-map="${k}" aria-pressed="${mapView === k}">${l}</button>`).join("")}</div>`;
   if(mapView === "map"){
     if(!$("mapBox")){
-      el.innerHTML = seg + `<div id="mapGrid"><div><div id="mapBox"><svg role="img" aria-label="Carte interactive des pistes du Relais"></svg><div class="mpick" id="mpick" hidden></div></div><div class="mz"><button data-z="in" aria-label="Agrandir">+</button><button data-z="out" aria-label="Réduire">−</button><button data-z="fit" aria-label="Vue complète">⤢</button><button data-z="me" aria-label="Ma position">◎</button></div>
-        <div id="onlyBox"></div><p class="muted" id="mapNote"></p></div><div id="mapSide"></div></div>`;
+      el.innerHTML = seg + `<div id="onlyBox"></div><div id="mapGrid"><div><div id="mapBox"><svg role="img" aria-label="Carte interactive des pistes du Relais"></svg></div><div class="mpick" id="mpick" hidden></div><div class="mz"><button data-z="in" aria-label="Agrandir">+</button><button data-z="out" aria-label="Réduire">−</button><button data-z="fit" aria-label="Vue complète">⤢</button><button data-z="me" aria-label="Ma position">◎</button></div></div><div id="mapSide"></div></div><p class="muted" id="mapNote"></p>`;
       mapGestures();
     }
-    $("onlyBox").innerHTML = openBox(); if(innerWidth >= 900) $("mapSide").innerHTML = lists();
+    $("onlyBox").innerHTML = openBox(); $("mapSide").innerHTML = lists(innerWidth < 900);
     paintMap(); return;
   }
   if(mapView === "off"){ el.innerHTML = seg + `<div class="omap" id="omap"><img src="https://www.skirelais.com/wp-content/themes/skirelais/assets/images/common/carte-pistes.jpg" alt="Carte officielle des pistes du Relais"></div><p class="muted">Touche la carte pour l’agrandir. Image : <a href="https://www.skirelais.com/hiver/pistes-conditions-de-neige/" target="_blank" rel="noopener">skirelais.com</a></p>`; return; }
   el.innerHTML = seg + openBox() + lists();
 }
-function lists(){
+// Liste par nom : ouvertes d’abord, un seul statut selon Jour ou Soir. under = sous la carte du téléphone (ouvertes seulement, si on le sait)
+function lists(under){
   const st = Object.fromEntries(trailStats(visits(seasonOf(todayStr()))).map(r => [r.t.id, r.n]));
-  const pills = c => !c ? `<span class="pill">?</span>` : ["Jour", "Soir"].map((l, i) => c[i] === undefined ? "" : `<span class="pill ${c[i] === 1 ? "on" : c[i] === 0 ? "off" : ""}">${c[i] === null ? "–" : l}</span>`).join(" ");
-  const shut = c => c && c[slot() ? 1 : 0] !== 1 ? " shut" : "";
-  return `<div class="card"><h2>Remontées</h2>${LIFTS.filter(l => shown({id: l.id, lift: true})).map(l => { const c = cond && cond.lifts[l.id]; return `<button class="tr${shut(c)}" data-pick="L${l.id}"><span class="lv lift">${l.id}</span><span class="nm"><b>${l.name}</b></span>${pills(c)}</button>`; }).join("")}</div>
-    <div class="card"><h2>Pistes</h2>${TRAILS.filter(shown).map(t => { const c = cond && cond.trails[t.id]; return `<button class="tr${shut(c)}" data-pick="T${t.id}">${lvl(t)}<span class="nm"><b>${t.name}</b><small>${LVL[t.lvl]} · ${nf(t.len)} m${t.kind ? " · " + t.kind : ""}${st[t.id] ? ` · faite ${st[t.id]} fois` : ""}</small></span>${pills(c)}</button>`; }).join("")}</div>
-    <p class="muted">Vert : ouvert. Rouge : fermé. Tiret : non offert le soir.${cond ? " Selon Le Relais, " + esc(cond.updated) + "." : ""}</p>`;
+  const S = g => stateOf(g), ok = g => S(g) === 1, keep = g => shown(g) && (!under || !cond || ok(g)), order = L => [...L.filter(ok), ...L.filter(g => !ok(g))];
+  const pill = g => under && cond ? "" : S(g) === undefined ? `<span class="pill">?</span>` : S(g) === null ? `<span class="pill">Pas ${slot() ? "de soir" : "de jour"}</span>` : ok(g) ? `<span class="pill on">Ouvert</span>` : `<span class="pill off">Fermé</span>`;
+  const row = (k, g, ico, name, small) => `<button class="tr${S(g) !== undefined && !ok(g) ? " shut" : ""}${sel === k ? " cur" : ""}" data-pick="${k}">${ico}<span class="nm"><b>${name}</b>${small ? `<small>${small}</small>` : ""}</span>${pill(g)}</button>`;
+  const T = order(TRAILS.filter(keep)), L = order(LIFTS.map(l => ({...l, lift: true})).filter(keep)), when = slot() ? "de soir" : "de jour";
+  const head = (t, n, all) => `<h2>${t}${cond ? ` <small class="cnt">${n} sur ${all} ${when}</small>` : ""}</h2>`;
+  return `<div class="card"> ${head(under && cond ? "Pistes ouvertes" : "Pistes", TRAILS.filter(ok).length, TRAILS.length)}${T.map(t => row("T" + t.id, t, lvl(t), t.name, `${LVL[t.lvl]} · ${nf(t.len)} m${t.kind ? " · " + t.kind : ""}${st[t.id] ? ` · faite ${st[t.id]} fois` : ""}`)).join("") || `<p class="empty">Aucune piste ouverte ${when}.</p>`}</div>
+    <div class="card">${head(under && cond ? "Remontées ouvertes" : "Remontées", LIFTS.filter(l => ok({id: l.id, lift: true})).length, LIFTS.length)}${L.map(l => row("L" + l.id, l, `<span class="lv lift">${l.id}</span>`, l.name, "")).join("") || `<p class="empty">Aucune remontée ouverte ${when}.</p>`}</div>${under || !cond ? "" : `<p class="muted">Selon Le Relais, ${esc(cond.updated)}.</p>`}`;
 }
-function fitBox(){ const P = MAP.flatMap(g => g.pts), xs = P.map(p => p.x), ys = P.map(p => p.y), a = Math.min(...xs) - 40, b = Math.max(...xs) + 40, c = Math.min(...ys) - 60, d = Math.max(...ys) + 80; return {x:a, y:c, w:b-a, h:d-c}; }
+function fitBox(){ const P = MAP.flatMap(g => g.pts), xs = P.map(p => p.x), ys = P.map(p => p.y), a = Math.min(...xs) - 22, b = Math.max(...xs) + 22, c = Math.min(...ys) - 50, d = Math.max(...ys) + 55; return {x:a, y:c, w:b-a, h:d-c}; }
 function shape(lv, lift){ return lift ? `<circle class="s" r="10"/>` : lv === 1 ? `<rect class="s" x="-13" y="-9" width="26" height="18" rx="9"/>` : lv === 2 ? `<rect class="s" x="-12" y="-9" width="24" height="18" rx="3"/>` : `<path class="s" d="M-15 0-9-10H9L15 0 9 10H-9Z"/>`; }
 function paintMap(){
   const box = $("mapBox"); if(!box || !box.clientWidth) return;
-  const svg = box.querySelector("svg"), r = box.clientWidth / box.clientHeight;
-  if(!vb){ SY = 1; layout(); let f = fitBox(); SY = Math.max(1, Math.min(1.7, f.w / r / f.h)); layout(); f = fitBox(); let {x, y, w, h} = f; if(w / h < r){ const n = h * r; x -= (n - w) / 2; w = n; } else { const n = w / r; y -= (n - h) / 2; h = n; } vb = {x, y, w, h}; home = {...vb}; }
+  const svg = box.querySelector("svg"); let r = box.clientWidth / box.clientHeight;
+  if(!vb){ SY = 1; layout(); let f = fitBox(); if(innerWidth < 900){ box.style.height = Math.round(Math.min(innerHeight * .6, box.clientWidth * f.h * 1.5 / f.w)) + "px"; } else box.style.height = ""; r = box.clientWidth / box.clientHeight; SY = Math.max(1, Math.min(1.7, f.w / r / f.h)); layout(); f = fitBox(); let {x, y, w, h} = f; if(w / h < r){ const n = h * r; x -= (n - w) / 2; w = n; } else { const n = w / r; y -= (n - h) / 2; h = n; } vb = {x, y, w, h}; home = {...vb}; }
   const cls = g => (g.lift ? "lift" : "l" + TR[g.id].lvl) + (stateOf(g) !== undefined && stateOf(g) !== 1 ? " shut" : "");
   const tr = MAP.filter(g => !g.lift && shown(g)), li = MAP.filter(g => g.lift && shown(g)), S = sel && MAP.filter(g => (g.lift ? "L" : "T") + g.id === sel), trk = gps ? gps.pts : ls.json(K.last);
   svg.innerHTML = `<g>${tr.map(g => `<path class="g bed" d="${path(g.pts)}"/>`).join("")}</g>${S ? S.map(g => `<path class="g sel" d="${path(g.pts)}"/>`).join("") : ""}
@@ -776,11 +788,11 @@ function paintMap(){
     <g class="k" ${at(4071, 8)}><text class="place" y="26">Chalet central</text></g><g class="k" ${at(3777, -363)}><text class="place" y="26" style="text-anchor:end" x="20">Secteur ouest</text></g><g class="k" ${at(3380, 640)}><text class="place" y="-26">Sommet 429 m</text></g>
     ${LAB.filter(l => shown(l.g)).map(l => `<g class="k lb ${cls(l.g)}" data-x="${l.x}" data-y="${l.y}">${shape(l.g.lift ? 0 : TR[l.g.id].lvl, l.g.lift)}<text>${l.g.id}</text></g>`).join("")}
     ${hereP && onHill(hereP) ? `<g class="k" data-x="${proj(hereP).x}" data-y="${proj(hereP).y}"><circle r="15" fill="var(--sun)" opacity=".35"/><circle r="7" fill="var(--sun)" stroke="var(--board)" stroke-width="2.5"/></g>` : ""}`;
-  view(); pick();
-  const missing = TRAILS.filter(t => !GEO.some(g => g.id === t.id)).map(t => t.id).join(", ");
-  $("mapNote").innerHTML = `${cond && !onlyOpen ? `Pâle : fermé ${slot() ? "de soir" : "de jour"}. ` : ""}${onlyOpen && cond && TRAILS.some(t => stateOf(t) === 1 && !GEO.some(g => g.id === t.id)) ? "Ouvertes mais sans tracé : " + TRAILS.filter(t => stateOf(t) === 1 && !GEO.some(g => g.id === t.id)).map(t => t.id).join(", ") + ". " : ""}Même vue que la carte officielle, tracés approximatifs. Sans tracé : ${missing}. Tracés © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.`;
+  view(); pick(); document.querySelectorAll("#mapSide .tr").forEach(x => x.classList.toggle("cur", x.dataset.pick === sel));
+  const miss = TRAILS.filter(t => !GEO.some(g => g.id === t.id) && shown(t)).map(t => t.id).join(", ");
+  $("mapNote").innerHTML = `${cond && !onlyOpen ? "Pâle : fermé. " : ""}${miss ? `Sans tracé : ${miss}. ` : ""}Tracés approximatifs © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>`;
 }
-function view(){ const box = $("mapBox"); if(!box) return; const svg = box.querySelector("svg"); svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); const k = vb.w / box.clientWidth, s = box.clientWidth < 600 ? Math.min(1.1, .74 * Math.sqrt(home.w / vb.w)) : 1; svg.querySelectorAll(".k").forEach(g => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${k * (g.classList.contains("lb") ? s : Math.max(s, .9))})`)); }
+function view(){ const box = $("mapBox"); if(!box) return; const svg = box.querySelector("svg"); svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); const k = vb.w / box.clientWidth, s = box.clientWidth < 600 ? Math.min(1.25, .86 * Math.sqrt(home.w / vb.w)) : 1; svg.querySelectorAll(".k").forEach(g => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${k * (g.classList.contains("lb") ? s : Math.max(s, .9))})`)); }
 const onHill = p => locate(p).best < 200, at = (a, o) => { const p = proj({x: o * .7603, y: a * 1.112}); return `data-x="${p.x}" data-y="${p.y}"`; };
 function zoomAt(f, cx, cy){ const w = Math.min(home.w * 1.3, Math.max(180, vb.w * f)); f = w / vb.w; vb.x = cx - (cx - vb.x) * f; vb.y = cy - (cy - vb.y) * f; vb.w = w; vb.h *= f; view(); }
 function pick(){
@@ -805,7 +817,7 @@ function mapGestures(){
       const c = W(e.clientX, e.clientY), k = vb.w / box.clientWidth, p = c; let b = null, bd = 26 * k;
       LAB.filter(l => shown(l.g)).forEach(l => { const d = Math.hypot(l.x - c.x, l.y - c.y) - 6 * k; if(d < 12 * k && d - 20 * k < bd){ bd = d - 20 * k; b = l.g; } });
       if(!b) MAP.filter(shown).forEach(g => { for(let i = 1; i < g.pts.length; i++){ const d = segDist(p, {a: {...g.pts[i-1], z: 0}, b: {...g.pts[i], z: 0}}).d; if(d < bd){ bd = d; b = g; } } });
-      sel = b ? (b.lift ? "L" : "T") + b.id : null; paintMap();
+      const k2 = b ? (b.lift ? "L" : "T") + b.id : null; sel = k2 === sel ? null : k2; paintMap();
     }
   };
   svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
@@ -1233,7 +1245,7 @@ $("app").addEventListener("click", e => {
   else if(b.id === "reload" || d.reload !== undefined){ b.textContent = "Actualisation…"; loadCond(true); loadWx(true); loadEvents(true); sync(); }
   else if(d.map){ mapView = d.map; if($("mapBox")) $("p-map").innerHTML = ""; render(); }
   else if(d.per !== undefined){ period = +d.per; if(sel && !shown({id: sel.slice(1), lift: sel[0] === "L"})) sel = null; render(); }
-  else if(d.pick){ sel = d.pick; if(tab === "home"){ onlyOpen = true; ls.set("ski-only-open", "1"); tab = "map"; } else if($("mapBox")) return paintMap();
+  else if(d.pick){ const same = sel === d.pick; sel = d.pick; if(tab === "home"){ onlyOpen = true; ls.set("ski-only-open", "1"); tab = "map"; } else if($("mapBox")){ if(same) sel = null; paintMap(); if(sel && innerWidth < 900) $("mapBox").scrollIntoView({block: "center", behavior: "smooth"}); return; }
     $("p-map").innerHTML = ""; mapView = "map"; vb = null; render(); window.scrollTo(0, 0); }
   else if(d.z){ if(d.z === "me") whereAmI(); else if(d.z === "fit"){ vb = null; paintMap(); } else zoomAt(d.z === "in" ? .65 : 1.5, vb.x + vb.w / 2, vb.y + vb.h / 2); }
   else if(d.gps === "start") gpsStart(); else if(d.gps === "stop") gpsStop(); else if(d.gps === "save") needAdmin(gpsSave);
