@@ -266,8 +266,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2026-12-31.12", NEED_SCRIPT = 3;
+const APP_VERSION = "2026-12-31.13", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2026-12-31.13", ["Pistes : le nombre de fois skiées n’y est plus. Il reste dans Saison › Mes pistes."]],
   ["2026-12-31.12", ["Carte : un seul bouton, Recadrer. Le zoom se fait avec deux doigts."]],
   ["2026-12-31.11", ["Pistes : filtres au-dessus de la carte, carte plus grande, et noms des pistes ouvertes en dessous.", "Toucher une piste une deuxième fois ferme sa fiche, qui ne cache plus la carte.", "Liste : ouvertes en premier, avec un seul statut."]],
   ["2026-12-31.10", ["Tous les onglets s’adaptent à la largeur du téléphone : la page ne bouge plus de gauche à droite."]],
@@ -766,13 +767,12 @@ function renderMap(){
 }
 // Liste par nom : ouvertes d’abord, un seul statut selon Jour ou Soir. under = sous la carte du téléphone (ouvertes seulement, si on le sait)
 function lists(under){
-  const st = Object.fromEntries(trailStats(visits(seasonOf(todayStr()))).map(r => [r.t.id, r.n]));
   const S = g => stateOf(g), ok = g => S(g) === 1, keep = g => shown(g) && (!under || !cond || ok(g)), order = L => [...L.filter(ok), ...L.filter(g => !ok(g))];
   const pill = g => under && cond ? "" : S(g) === undefined ? `<span class="pill">?</span>` : S(g) === null ? `<span class="pill">Pas ${slot() ? "de soir" : "de jour"}</span>` : ok(g) ? `<span class="pill on">Ouvert</span>` : `<span class="pill off">Fermé</span>`;
   const row = (k, g, ico, name, small) => `<button class="tr${S(g) !== undefined && !ok(g) ? " shut" : ""}${sel === k ? " cur" : ""}" data-pick="${k}">${ico}<span class="nm"><b>${name}</b>${small ? `<small>${small}</small>` : ""}</span>${pill(g)}</button>`;
   const T = order(TRAILS.filter(keep)), L = order(LIFTS.map(l => ({...l, lift: true})).filter(keep)), when = slot() ? "de soir" : "de jour";
   const head = (t, n, all) => `<h2>${t}${cond ? ` <small class="cnt">${n} sur ${all} ${when}</small>` : ""}</h2>`;
-  return `<div class="card"> ${head(under && cond ? "Pistes ouvertes" : "Pistes", TRAILS.filter(ok).length, TRAILS.length)}${T.map(t => row("T" + t.id, t, lvl(t), t.name, `${LVL[t.lvl]} · ${nf(t.len)} m${t.kind ? " · " + t.kind : ""}${st[t.id] ? ` · faite ${st[t.id]} fois` : ""}`)).join("") || `<p class="empty">Aucune piste ouverte ${when}.</p>`}</div>
+  return `<div class="card"> ${head(under && cond ? "Pistes ouvertes" : "Pistes", TRAILS.filter(ok).length, TRAILS.length)}${T.map(t => row("T" + t.id, t, lvl(t), t.name, `${LVL[t.lvl]} · ${nf(t.len)} m${t.kind ? " · " + t.kind : ""}`)).join("") || `<p class="empty">Aucune piste ouverte ${when}.</p>`}</div>
     <div class="card">${head(under && cond ? "Remontées ouvertes" : "Remontées", LIFTS.filter(l => ok({id: l.id, lift: true})).length, LIFTS.length)}${L.map(l => row("L" + l.id, l, `<span class="lv lift">${l.id}</span>`, l.name, "")).join("") || `<p class="empty">Aucune remontée ouverte ${when}.</p>`}</div>${under || !cond ? "" : `<p class="muted">Selon Le Relais, ${esc(cond.updated)}.</p>`}`;
 }
 function fitBox(){ const P = MAP.flatMap(g => g.pts), xs = P.map(p => p.x), ys = P.map(p => p.y), a = Math.min(...xs) - 22, b = Math.max(...xs) + 22, c = Math.min(...ys) - 50, d = Math.max(...ys) + 55; return {x:a, y:c, w:b-a, h:d-c}; }
@@ -798,9 +798,9 @@ const onHill = p => locate(p).best < 200, at = (a, o) => { const p = proj({x: o 
 function zoomAt(f, cx, cy){ const w = Math.min(home.w * 1.3, Math.max(180, vb.w * f)); f = w / vb.w; vb.x = cx - (cx - vb.x) * f; vb.y = cy - (cy - vb.y) * f; vb.w = w; vb.h *= f; view(); }
 function pick(){
   const p = $("mpick"); if(!p) return; p.hidden = !sel; if(!sel) return;
-  const lift = sel[0] === "L", id = sel.slice(1), t = lift ? LI[id] : TR[id], c = cond && (lift ? cond.lifts : cond.trails)[id], n = lift ? 0 : trailStats(visits(seasonOf(todayStr()))).find(r => r.t.id === id).n;
+  const lift = sel[0] === "L", id = sel.slice(1), t = lift ? LI[id] : TR[id], c = cond && (lift ? cond.lifts : cond.trails)[id];
   const s = c ? c[slot()] : undefined;
-  p.innerHTML = `${lift ? `<span class="lv lift">${id}</span>` : lvl(t)}<span class="nm"><b>${t.name}</b><small>${lift ? "Remontée" : `${LVL[t.lvl]} · ${nf(t.len)} m · dénivelé ${nf(t.drop)} m${t.kind ? " · " + t.kind : ""}<br>${n ? `Faite ${n} fois cette saison` : "Pas encore faite cette saison"}`}</small></span>${s === undefined ? "" : `<span class="pill ${s === 1 ? "on" : "off"}">${s === 1 ? "Ouvert" : "Fermé"}</span>`}`;
+  p.innerHTML = `${lift ? `<span class="lv lift">${id}</span>` : lvl(t)}<span class="nm"><b>${t.name}</b><small>${lift ? "Remontée" : `${LVL[t.lvl]} · ${nf(t.len)} m · dénivelé ${nf(t.drop)} m${t.kind ? " · " + t.kind : ""}`}</small></span>${s === undefined ? "" : `<span class="pill ${s === 1 ? "on" : "off"}">${s === 1 ? "Ouvert" : "Fermé"}</span>`}`;
 }
 function mapGestures(){
   const box = $("mapBox"), svg = box.querySelector("svg"), P = new Map(); let moved = 0, pinch = 0;
