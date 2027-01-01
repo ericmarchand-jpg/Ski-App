@@ -258,6 +258,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .g.line.wood{stroke-dasharray:1 9;stroke-linecap:round}
 .dpb{width:100%;text-align:left;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:inherit;font:inherit;cursor:pointer}
 .dpc{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px}.dpc .head{align-items:center;margin-bottom:8px}.dpc .cd:disabled{opacity:.35;cursor:default}.dpc .row{margin-top:10px}
+.what{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:8px}.what[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -306,8 +307,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N (N repart à 1 chaque jour), et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2027-01-01.6", NEED_SCRIPT = 3;
+const APP_VERSION = "2027-01-01.7", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2027-01-01.7", ["Quand tu touches une date : coche J’ai skié, Entretien des skis, ou les deux.", "Toucher à l’extérieur d’une fenêtre la ferme. Si tu as changé quelque chose, l’app te demande avant."]],
   ["2027-01-01.6", ["La durée compte seulement le temps de ski : les arrêts de plus de 15 minutes (dîner, retour à la maison) sont enlevés.", "Une arrivée en auto avec le GPS allumé n’est plus comptée comme une descente."]],
   ["2027-01-01.5", ["La journée s’inscrit toute seule au calendrier dès que le GPS te voit à la station. Les descentes s’ajoutent ensuite.", "Tes corrections à la main restent, même si le GPS ajoute d’autres descentes. Une journée effacée ne revient pas."]],
   ["2027-01-01.4", ["Le calendrier pour choisir une date est maintenant en français, partout dans l’app."]],
@@ -1467,10 +1469,15 @@ function renderGear(){
 // ===================== Fiches (formulaires) =====================
 let onSave = null, onDel = null;
 function sheet(title, body, save, del){
-  onSave = save; onDel = del; $("shTitle").textContent = title;
+  onSave = save; onDel = del; touched = false; $("shTitle").textContent = title;
   $("shBody").innerHTML = body + (save ? `<div class="err" id="shErr" role="alert"></div><button class="btn wide" id="shSave">Enregistrer</button>` : "") + (del ? `<button class="btn danger wide" id="shDel">Effacer</button>` : "");
   $("sheet").hidden = false; $("sheet").querySelector(".ovbox").scrollTop = 0; document.body.style.overflow = "hidden";
 }
+// Un toucher à l’extérieur ferme la fenêtre. Si quelque chose a été changé, on demande avant.
+let touched = false, downOut = false;
+document.addEventListener("pointerdown", e => { downOut = e.target.id === "sheet"; }, true);   // pas quand on glisse de l’intérieur vers l’extérieur
+["input", "change"].forEach(k => $("shBody").addEventListener(k, () => { touched = true; }));
+$("shBody").addEventListener("click", e => { const b = e.target.closest("button"); if(b && ["t", "p", "m", "s", "h", "lm", "lp", "w"].some(k => b.dataset[k] !== undefined)) touched = true; }, true);
 function closeSheet(){ $("sheet").hidden = true; document.body.style.overflow = ""; onSave = onDel = null; }
 const V = id => ($(id) ? $(id).value : "");
 const inp = (id, l, v, a = "") => a.includes('type="date"') ? dateInp(id, l, v, (a.match(/max="([^"]+)"/) || [])[1] || "")
@@ -1495,6 +1502,7 @@ document.addEventListener("click", ev => {
 const NUM = 'type="text" inputmode="decimal" autocomplete="off"';
 // Ajouter une journée : date, moment, pistes, nombre de descentes. Le reste est replié et facultatif.
 // Date passée ou aujourd’hui = skiée ; date future = prévue.
+const maintIds = d => Object.keys(D.maint).filter(k => D.maint[k].date === d), skiOn = () => !$("fSkied") || $("fSkied").checked;
 function dayForm(e, fromGps){
   const id = e.id || newId(), sk = gearList("skis"), tr = {...(e.trails || {})}, li = {...(e.lifts || {})}, t = todayStr();
   let when = e.when || (e.date === t && nowH() >= 16 ? "soir" : "jour");
@@ -1508,7 +1516,8 @@ function dayForm(e, fromGps){
   const count = () => { const n = Object.keys(tr).length, p = Object.values(tr).reduce((a, b) => a + b, 0); return {n, p, txt: n ? `${pl(n, "piste")}, ${pl(p, "passage")}` : (names ? "Touche une piste pour l’ajouter." : "Touche un numéro pour l’ajouter. Garde le doigt dessus pour voir son nom.")}; };
   let runs = +e.runs || 0, mins = Math.round(+e.mins || 0), autoRuns = !e.runs;   // descentes comptées d’après les pistes, tant qu’on ne les corrige pas
   sheet(e.id ? "Modifier la journée" : "Ajouter une journée", `${inp("fDate", "Date", e.date, 'type="date"')}
-    <label id="lbW">Moment</label><div class="seg" id="fWhen" role="group" aria-labelledby="lbW" style="margin:0">${[["jour","Jour"],["soir","Soir"],["mixte","Les deux"]].map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${when === k}">${l}</button>`).join("")}</div>
+    <div class="what" id="fWhat">${e.id ? "" : `<label class="chk"><input type="checkbox" id="fSkied" checked>J’ai skié</label>`}<label class="chk"><input type="checkbox" id="fCare">Entretien des skis</label></div><p class="muted" id="careTxt" style="margin:2px 0 0" hidden>Cirage et aiguisage.</p>
+    <div id="fMoment"><label id="lbW">Moment</label><div class="seg" id="fWhen" role="group" aria-labelledby="lbW" style="margin:0">${[["jour","Jour"],["soir","Soir"],["mixte","Les deux"]].map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${when === k}">${l}</button>`).join("")}</div></div>
     <div id="skied"><div class="head" style="margin:12px 0 4px"><label id="lbT" style="margin:0">Pistes faites</label><div class="seg" id="trMode" style="margin:0;width:180px"><button type="button" data-n="0" aria-pressed="${!names}">Numéros</button><button type="button" data-n="1" aria-pressed="${names}">Noms</button></div></div><p class="muted" id="trTxt" style="margin:0 0 6px" aria-live="polite">${count().txt}</p><div class="tgrid${names ? " nms" : ""}" id="picks" role="group" aria-labelledby="lbT">${grid()}</div><div id="trMine">${mine()}</div>
     <label id="lbR" style="margin-top:16px">Nombre de descentes</label><div class="step" role="group" aria-labelledby="lbR"><button type="button" class="btn ghost" data-s="-1" aria-label="Une de moins">−</button><output id="fRuns" aria-live="polite"></output><button type="button" class="btn ghost" data-s="1" aria-label="Une de plus">+</button><button type="button" class="btn ghost" data-s="5" aria-label="Cinq de plus">+5</button></div><p class="muted" id="runTxt" style="margin:4px 0 0"></p>
     <label id="lbH">Durée</label><div class="step" role="group" aria-labelledby="lbH"><button type="button" class="btn ghost" data-h="-30" aria-label="30 minutes de moins">−</button><output id="fHrs" aria-live="polite"></output><button type="button" class="btn ghost" data-h="30" aria-label="30 minutes de plus">+</button><button type="button" class="btn ghost" data-h="60" aria-label="Une heure de plus">+1 h</button></div>
@@ -1518,11 +1527,18 @@ function dayForm(e, fromGps){
       ${inp("fPlace", "Endroit", e.place || STN.name)}${MULTI ? `<p class="muted" style="margin:4px 0 0">Pour choisir les pistes d’une autre station, change d’abord de station dans le premier onglet.</p>` : ""}
       ${sk.length > 1 ? `<label for="fSki">Skis</label><select id="fSki">${sk.map(s => `<option value="${s.id}"${e.ski === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>` : ""}
       <label for="fNote">Note</label><textarea id="fNote" maxlength="500">${esc(e.note || "")}</textarea></div></details></div>`, () => {
-    const date = V("fDate"), done = !!date && date <= t;
+    const date = V("fDate"), done = !!date && date <= t, ski = !done || skiOn(), care = done && $("fCare").checked;
+    if(!date) return "Choisis une date.";
+    if(!ski && !care && !maintIds(date).length) return "Coche au moins une case.";
+    // Entretien : ajouté ou enlevé seulement si la case a changé
+    const careSave = () => { if(!done || care === maintIds(date).length > 0) return null; if(care) return send({type: "maintSave", id: newId(), date, wax: true, edge: true, gear: sk.length > 1 ? V("fSki") : "", note: ""}, `Entretien complet : ${date}`); maintIds(date).forEach(k => send({type: "maintDel", id: k}, `Entretien effacé : ${date}`)); return null; };
+    const show = () => { const d = toDate(date); calY = d.getFullYear(); calM = d.getMonth(); render(); };
+    if(!ski){ const m = careSave(); if(!m) show(); return m; }
     const op = {type:"eventSave", id, date, title:e.title || "", place:V("fPlace"), note:V("fNote"), done, when, runs: done && runs ? runs : null, vert:e.vert, km:e.km, vmax:e.vmax, mins: done && mins ? mins : null, trails: done ? tr : {}, lifts: done ? li : {}, log: done ? e.log : [], ski: sk.length > 1 ? V("fSki") : e.ski || ""};
-    const r = send(op, `Journée ${op.done ? "skiée" : "prévue"} : ${op.date}${op.runs ? ` · ${op.runs} descentes` : ""}`); if(!r){ if(fromGps) gpsClear(true); const d = toDate(date); calY = d.getFullYear(); calM = d.getMonth(); render(); } return r;
+    const r = send(op, `Journée ${op.done ? "skiée" : "prévue"} : ${op.date}${op.runs ? ` · ${op.runs} descentes` : ""}`); if(!r){ if(fromGps) gpsClear(true); careSave(); show(); } return r;
   }, e.id && !fromGps ? () => send({type:"eventDel", id}, `Journée effacée : ${e.date}`) : null);
-  const mode = () => { const d = V("fDate"), fut = d > t; $("skied").hidden = fut; $("shSave").textContent = fut ? "Planifier" : "Enregistrer"; }; mode();
+  let careSet = false; $("fCare").onchange = () => { careSet = true; mode(); }; if($("fSkied")) $("fSkied").onchange = () => mode();
+  const mode = () => { const d = V("fDate"), fut = d > t; if(!careSet) $("fCare").checked = maintIds(d).length > 0; $("fWhat").hidden = fut; $("careTxt").hidden = fut || !$("fCare").checked; $("fMoment").hidden = !fut && !skiOn(); $("skied").hidden = fut || !skiOn(); $("shSave").textContent = fut ? "Planifier" : "Enregistrer"; }; mode();
   $("fDate").addEventListener("change", mode);
   $("fWhen").onclick = x => { const b = x.target.closest("button"); if(!b) return; when = b.dataset.w; $("fWhen").querySelectorAll("button").forEach(q => q.setAttribute("aria-pressed", q === b)); };
   const note = () => { $("fRuns").textContent = runs || "–"; $("fHrs").textContent = mins ? hm(mins) : "–"; $("runTxt").textContent = autoRuns && count().p ? "Compté d’après tes pistes. Corrige si une descente en combine plusieurs." : ""; };
@@ -1746,7 +1762,8 @@ $("gpxFile").addEventListener("change", async e => {
     if(m){ impMsg = m; renderGps(); const k = $("impMsg"); if(k) k.scrollIntoView({block: "center"}); } }
 });
 $("sheet").addEventListener("click", e => {
-  if(e.target.id === "sheet" && !onSave || e.target.closest("[data-close]")) return closeSheet();
+  if(e.target.id === "sheet"){ if(downOut && (!onSave || !touched || confirm("Fermer sans enregistrer tes changements ?"))) closeSheet(); return; }   // toucher à l’extérieur
+  if(e.target.closest("[data-close]")) return closeSheet();
   if(e.target.id === "shSave"){ const m = onSave(); if(m) $("shErr").textContent = m; else closeSheet(); }
   if(e.target.id === "shDel" && confirm("Effacer pour de bon ?")){ onDel(); closeSheet(); }
 });
