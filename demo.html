@@ -256,6 +256,8 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .stc{background:var(--field)}.stc.on{box-shadow:inset 0 0 0 2px var(--blue)}
 .cd.done.oth,.leg i.cd.done.oth{background:#6a4fa3;color:#fff}.lv.l0{width:32px;height:32px;min-width:32px;border-radius:50%;background:var(--muted)}
 .g.line.wood{stroke-dasharray:1 9;stroke-linecap:round}
+.dpb{width:100%;text-align:left;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:inherit;font:inherit;cursor:pointer}
+.dpc{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px}.dpc .head{align-items:center;margin-bottom:8px}.dpc .cd:disabled{opacity:.35;cursor:default}.dpc .row{margin-top:10px}
 </style>
 </head>
 <body>
@@ -304,9 +306,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N, et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2027-01-01.37", NEED_SCRIPT = 3;
+const APP_VERSION = "2027-01-01.38", NEED_SCRIPT = 3;
 const CHANGELOG = [
-  ["2027-01-01.37", ["Plusieurs stations : Le Relais, Stoneham et Vallée du Parc. Le choix est en haut du premier onglet, et les autres onglets suivent.", "Stoneham et Vallée du Parc ont les mêmes cartes que Le Relais : pistes ouvertes de jour et de soir, neige, horaire, événements, carte interactive et carte officielle.", "Stoneham : pistes et remontées reconnues par GPS.", "Mes visites : le calendrier montre toutes tes stations. La passe compte seulement Le Relais."]],
+  ["2027-01-01.38", ["Le calendrier pour choisir une date est maintenant en français, partout dans l’app."]],
+  ["2027-01-01.37", ["Dans l’aperçu seulement, pour l’instant :", "Plusieurs stations : Le Relais, Stoneham et Vallée du Parc. Le choix est en haut du premier onglet, et les autres onglets suivent.", "Stoneham et Vallée du Parc ont les mêmes cartes que Le Relais : pistes ouvertes de jour et de soir, neige, horaire, événements, carte interactive et carte officielle.", "Stoneham : pistes et remontées reconnues par GPS.", "Mes visites : le calendrier montre toutes tes stations. La passe compte seulement Le Relais."]],
   ["2026-12-31.34", ["Équipement : un article « Autre » porte le nom que tu veux (Manteau, Gants…), avec deux infos libres à nommer toi-même."]],
   ["2026-12-31.33", ["Équipement : la marque et le modèle sont séparés, dans la liste, la fiche et le formulaire."]],
   ["2026-12-31.32", ["Entretien des skis simplifié : un seul entretien complet (cirage et aiguisage), rappel aux 15 jours de ski.", "Les entretiens sont au calendrier de Mes visites (E)."]],
@@ -593,7 +596,8 @@ function vdpHours(s){
   if(s <= "2027-01-02" || (s >= "2027-02-28" && s <= "2027-03-06")) return [9, 21.5];
   return [9, WD(s) >= 3 ? 21.5 : 16];
 }
-const SK = (k => STATIONS[k] ? k : "relais")(ls.get("ski-station")), STN = STATIONS[SK], HERE_R = SK === "relais";
+const MULTI = DEMO;   // choix de la station : dans l’aperçu seulement, pour l’instant
+const SK = (k => MULTI && STATIONS[k] ? k : "relais")(ls.get("ski-station")), STN = STATIONS[SK], HERE_R = SK === "relais";
 const trOf = k => STATIONS[k].tr.map(([id, name, lvl, len, drop, kind]) => ({id, name, lvl, len, drop, kind: kind || ""})), liOf = k => STATIONS[k].li.map(([id, name]) => ({id, name}));
 const byId = L => Object.fromEntries(L.map(x => [x.id, x]));
 const TRAILS = trOf(SK), LIFTS = liOf(SK);
@@ -861,7 +865,7 @@ function renderEvents(){
     : `<div class="card"><p class="empty">${evErr || (oldScript ? "Disponible après la mise à jour du script Google." : events ? "Aucun événement annoncé." : "Chargement des événements…")}</p></div>`) + (a.length ? `<p class="muted">Source : ${HERE_R ? `calendrier de <a href="https://www.skirelais.com/activites/" target="_blank" rel="noopener">skirelais.com</a>` : `<a href="${STN.links.ev}" target="_blank" rel="noopener">site ${STN.of}</a>`}.${evErr ? " " + evErr : ""}</p>` : "");
 }
 function renderHome(){
-  const SEG = `<button class="stn" data-stations><span><small>Station</small><b>${STN.name}</b></span><span class="chg">Changer</span></button><div class="seg">${[["now","Aujourd’hui"],["sched","Horaire"],["events","Événements"]].map(([k, l]) => `<button data-home="${k}" aria-pressed="${homeView === k}">${l}</button>`).join("")}</div>`;
+  const SEG = (MULTI ? `<button class="stn" data-stations><span><small>Station</small><b>${STN.name}</b></span><span class="chg">Changer</span></button>` : "") + `<div class="seg">${[["now","Aujourd’hui"],["sched","Horaire"],["events","Événements"]].map(([k, l]) => `<button data-home="${k}" aria-pressed="${homeView === k}">${l}</button>`).join("")}</div>`;
   if(homeView !== "now"){ $("p-home").innerHTML = SEG + (homeView === "sched" ? renderSched() : renderEvents()); return; }
   const t = todayStr(), h = hours(t); let st = "";
   if(h && !h.length) st = `<span class="pill off">Fermé</span>`;
@@ -1135,7 +1139,7 @@ const confLink = () => { const d = (syncUrl() || "").match(/\/s\/([\w-]+)\/exec/
 // Rappel « Start Logging » : les jours d’ouverture, d’une heure avant l’ouverture jusqu’à la fin de la journée, tant que rien n’est reçu
 // Les positions du jour viennent d’une autre station que celle choisie : on offre de changer
 function elseBanner(){
-  const T = trk[todayStr()]; if(!T) return ""; const p = T.pts[T.pts.length-1], far = x => Math.hypot((p[1] - x.lat) * 111.2, (p[2] - x.lon) * 76);
+  const T = trk[todayStr()]; if(!T || !MULTI) return ""; const p = T.pts[T.pts.length-1], far = x => Math.hypot((p[1] - x.lat) * 111.2, (p[2] - x.lon) * 76);
   const k = Object.keys(STATIONS).find(k => k !== SK && far(STATIONS[k]) < 3); if(!k || far(STN) < 3) return "";
   return `<div class="startb"><div><b>Tu es ${STATIONS[k].at} ?</b><span>Change de station pour que ta journée soit comptée au bon endroit.</span></div><div class="row"><button class="btn grow" data-st2="${k}">Passer à ${STATIONS[k].name}</button></div></div>`;
 }
@@ -1427,7 +1431,26 @@ function sheet(title, body, save, del){
   $("sheet").hidden = false; $("sheet").querySelector(".ovbox").scrollTop = 0; document.body.style.overflow = "hidden";
 }
 function closeSheet(){ $("sheet").hidden = true; document.body.style.overflow = ""; onSave = onDel = null; }
-const V = id => ($(id) ? $(id).value : ""), inp = (id, l, v, a = "") => `<div><label for="${id}">${l}</label><input id="${id}" value="${esc(v ?? "")}" ${a || 'type="text" maxlength="80"'} enterkeyhint="done"></div>`;
+const V = id => ($(id) ? $(id).value : "");
+const inp = (id, l, v, a = "") => a.includes('type="date"') ? dateInp(id, l, v, (a.match(/max="([^"]+)"/) || [])[1] || "")
+  : `<div><label for="${id}">${l}</label><input id="${id}" value="${esc(v ?? "")}" ${a || 'type="text" maxlength="80"'} enterkeyhint="done"></div>`;
+// Calendrier de l’app, toujours en français : celui du téléphone suit la langue d’Android.
+const dateTxt = s => { if(!s) return "Choisir une date"; const d = toDate(s); return `${JOURS[d.getDay()]} ${d.getDate() === 1 ? "1er" : d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; };
+const dateInp = (id, l, v, max) => `<div class="dp"><label for="${id}_b">${l}</label><input type="hidden" id="${id}" value="${esc(v ?? "")}" data-max="${max}"><button type="button" class="dpb" id="${id}_b" data-dp="${id}" aria-expanded="false">${dateTxt(v)}</button><div class="dpc" id="${id}_c" hidden></div></div>`;
+function dpDraw(id, y, m){
+  const f = $(id), t = todayStr(), max = f.dataset.max, st = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), b = (k, l, a) => `<button type="button" class="btn ghost sm" data-dpm="${k}" aria-label="${a}">${l}</button>`;
+  let c = ["D","L","M","M","J","V","S"].map(x => `<div class="h">${x}</div>`).join("") + "<div></div>".repeat(st);
+  for(let d = 1; d <= n; d++){ const s = `${y}-${pad(m+1)}-${pad(d)}`; c += `<button type="button" class="cd${s === f.value ? " done" : ""}${s === t ? " tod" : ""}" data-dpd="${s}" aria-label="${dateTxt(s)}"${max && s > max ? " disabled" : ""}>${d}</button>`; }
+  const C = $(id + "_c"); C.dataset.y = y; C.dataset.m = m;
+  C.innerHTML = `<div class="head">${b(-1, "‹", "Mois précédent")}<b>${MOIS[m][0].toUpperCase() + MOIS[m].slice(1)} ${y}</b>${b(1, "›", "Mois suivant")}</div><div class="cal">${c}</div><div class="row"><button type="button" class="btn ghost sm grow" data-dpd="${t}">Aujourd’hui</button>${id === "fDate" || id === "mD" ? "" : `<button type="button" class="btn ghost sm grow" data-dpd="">Effacer la date</button>`}</div>`;
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest(".dp button"); if(!b) return;
+  const W = b.closest(".dp"), f = W.querySelector("input"), C = W.querySelector(".dpc"), B = W.querySelector(".dpb"), d = b.dataset, shut = x => { C.hidden = x; B.setAttribute("aria-expanded", String(!x)); };
+  if(d.dp){ if(C.hidden){ const x = f.value ? toDate(f.value) : new Date(); dpDraw(f.id, x.getFullYear(), x.getMonth()); } shut(!C.hidden); }
+  else if(d.dpm){ const x = new Date(+C.dataset.y, +C.dataset.m + +d.dpm, 1); dpDraw(f.id, x.getFullYear(), x.getMonth()); }
+  else if(d.dpd !== undefined){ f.value = d.dpd; B.textContent = dateTxt(d.dpd); shut(true); B.focus(); f.dispatchEvent(new Event("change", {bubbles: true})); }
+});
 const NUM = 'type="text" inputmode="decimal" autocomplete="off"';
 // Ajouter une journée : date, moment, pistes, nombre de descentes. Le reste est replié et facultatif.
 // Date passée ou aujourd’hui = skiée ; date future = prévue.
@@ -1451,7 +1474,7 @@ function dayForm(e, fromGps){
     <label id="lbL"${LIFTS.length ? "" : " hidden"}>Remontées</label><div id="liMine" role="group" aria-labelledby="lbL">${lifts()}</div>
     ${(e.log || []).length ? `<details class="fold"><summary>Détail des ${e.log.length} descentes (GPS)</summary><div>${e.log.map(runCard).join("")}</div></details>` : ""}
     <details class="fold" id="fMore"><summary>Endroit et note</summary><div>
-      ${inp("fPlace", "Endroit", e.place || STN.name)}<p class="muted" style="margin:4px 0 0">Pour choisir les pistes d’une autre station, change d’abord de station dans le premier onglet.</p>
+      ${inp("fPlace", "Endroit", e.place || STN.name)}${MULTI ? `<p class="muted" style="margin:4px 0 0">Pour choisir les pistes d’une autre station, change d’abord de station dans le premier onglet.</p>` : ""}
       ${sk.length > 1 ? `<label for="fSki">Skis</label><select id="fSki">${sk.map(s => `<option value="${s.id}"${e.ski === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>` : ""}
       <label for="fNote">Note</label><textarea id="fNote" maxlength="500">${esc(e.note || "")}</textarea></div></details></div>`, () => {
     const date = V("fDate"), done = !!date && date <= t;
