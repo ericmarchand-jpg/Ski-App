@@ -258,6 +258,8 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .g.line.wood{stroke-dasharray:1 9;stroke-linecap:round}
 .dpb{width:100%;text-align:left;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:inherit;font:inherit;cursor:pointer}
 .dpc{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px}.dpc .head{align-items:center;margin-bottom:8px}.dpc .cd:disabled{opacity:.35;cursor:default}.dpc .row{margin-top:10px}
+.what{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:8px}.what[hidden]{display:none}
+.mk.pl,.cd em.mk.pl{background:var(--board);color:var(--ink,inherit);box-shadow:inset 0 0 0 1.5px var(--sun)}
 </style>
 </head>
 <body>
@@ -306,8 +308,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 // ===================== Version et nouveautés =====================
 // À CHAQUE changement : APP_VERSION = date LOCALE (Québec) + .N (N repart à 1 chaque jour), et une ligne en haut de CHANGELOG.
-const APP_VERSION = "2027-01-01.6", NEED_SCRIPT = 3;
+const APP_VERSION = "2027-01-01.9", NEED_SCRIPT = 3;
 const CHANGELOG = [
+  ["2027-01-01.9", ["Date future : la fenêtre s’appelle « Planifier une journée », et tu peux prévoir du ski, un entretien, ou les deux."]],
+  ["2027-01-01.8", ["La fenêtre d’une date est plus courte : pistes, descentes, durée, remontées et note sont sous « Ajouter des détails »."]],
+  ["2027-01-01.7", ["Quand tu touches une date : coche J’ai skié, Entretien des skis, ou les deux.", "Toucher à l’extérieur d’une fenêtre la ferme. Si tu as changé quelque chose, l’app te demande avant."]],
   ["2027-01-01.6", ["La durée compte seulement le temps de ski : les arrêts de plus de 15 minutes (dîner, retour à la maison) sont enlevés.", "Une arrivée en auto avec le GPS allumé n’est plus comptée comme une descente."]],
   ["2027-01-01.5", ["La journée s’inscrit toute seule au calendrier dès que le GPS te voit à la station. Les descentes s’ajoutent ensuite.", "Tes corrections à la main restent, même si le GPS ajoute d’autres descentes. Une journée effacée ne revient pas."]],
   ["2027-01-01.4", ["Le calendrier pour choisir une date est maintenant en français, partout dans l’app."]],
@@ -916,7 +921,10 @@ function renderHome(){
 const isDone = e => e.done === true || (e.done === undefined && e.date <= todayStr());
 const isRelais = e => !e.place || /relais/i.test(e.place);
 const stOf = e => isRelais(e) ? "relais" : Object.keys(STATIONS).find(k => STATIONS[k].re.test(e.place)) || "", isHere = e => stOf(e) === SK, placeOf = e => e.place || "Le Relais";
-const evList = () => Object.entries(D.events).map(([id, e]) => ({id, ...e})).sort((a, b) => a.date.localeCompare(b.date));
+// Entretien prévu : rangé avec les journées prévues (le script l’accepte tel quel), mais jamais compté comme du ski ni comme un entretien fait
+const CARE = "Entretien des skis", isCareP = e => e.done === false && e.title === CARE;
+const carePlans = d => Object.entries(D.events).map(([id, e]) => ({id, ...e})).filter(e => isCareP(e) && (!d || e.date === d)).sort((a, b) => a.date.localeCompare(b.date));
+const evList = () => Object.entries(D.events).map(([id, e]) => ({id, ...e})).filter(e => !isCareP(e)).sort((a, b) => a.date.localeCompare(b.date));
 const visitsAt = (s, f) => evList().filter(e => isDone(e) && f(e) && (!s || s === "all" || seasonOf(e.date) === s));
 const relVisits = s => visitsAt(s, isRelais);   // la passe : Le Relais seulement
 const visits = s => evList().filter(e => isDone(e) && isHere(e) && (!s || s === "all" || seasonOf(e.date) === s));
@@ -1156,7 +1164,7 @@ let waitSync = false;
 function autoSave(){
   if(!isAdmin()) return;
   const seen = ls.json("ski-auto") || {}, known = ls.json("ski-known") || {}, t = todayStr();
-  Object.keys(trk).forEach(d => { if((DEMO ? D : base).events && Object.values((DEMO ? D : base).events).some(e => e.date === d && isHere(e))) known[d] = 1; }); ls.set("ski-known", JSON.stringify(known));
+  Object.keys(trk).forEach(d => { if((DEMO ? D : base).events && Object.values((DEMO ? D : base).events).some(e => e.date === d && isHere(e) && !isCareP(e))) known[d] = 1; }); ls.set("ski-known", JSON.stringify(known));
   const todo = Object.entries(trk).map(([d, T]) => {
     const r = T.res, n = r.runs.length, old = evList().find(e => e.date === d && isHere(e)) || {}, have = (old.log || []).length, going = d === t && Date.now() - T.last < 900000;
     if(!old.id && known[d]) return null;   // effacée à la main : on ne la remet pas
@@ -1384,14 +1392,14 @@ function renderSeason(){
     const all = evList(), by = {}, p = season !== "all" && passOf(season), pc = p && passCalc(p); all.forEach(e => { (by[e.date] = by[e.date] || []).push(e); });
     H += `<div class="card"><div class="nums">${num(days, days >= 2 ? "visites" : "visite")}${num(runs ? nf(runs) : "–", "descente" + (runs >= 2 ? "s" : "") + (vs.some(e => !e.runs) ? " notée" + (runs >= 2 ? "s" : "") : ""))}${HERE_R ? num(p && days ? money(p.price / days) : "–", "par visite") : num(skiDays(visitsAt(season, () => true)), "toutes stations")}</div>${HERE_R ? "" : `<p class="muted" style="margin:10px 0 0">Chiffres ${STN.of}. Ta passe du Relais ne compte que tes visites au Relais.</p>`}${HERE_R && p ? `<button class="pline" data-sea="pass">${passBar(p, pc)}</button>` : ""}</div>`;
     const st = new Date(calY, calM, 1).getDay(), n = new Date(calY, calM + 1, 0).getDate(); let c = ["D","L","M","M","J","V","S"].map(x => `<div class="h">${x}</div>`).join("") + "<div></div>".repeat(st);
-    for(let d = 1; d <= n; d++){ const s = `${calY}-${pad(calM+1)}-${pad(d)}`, e = by[s], dn = e && e.find(isDone), mk = maintOn(s), ml = mk.wax || mk.edge ? "E" : ""; c += `<button class="cd${dn ? " done" + (isHere(dn) ? "" : " oth") : e ? " plan" : ""}${s === t ? " tod" : ""}" data-day="${s}" aria-label="${fmtDate(s)}${dn ? ", skié" : e ? ", prévu" : ""}${ml ? ", " + careName(mk).toLowerCase() : ""}">${d}${ml ? `<em class="mk">${ml}</em>` : ""}${dn && dn.runs ? `<small>${dn.runs}</small>` : ""}</button>`; }
-    H += `<div class="card"><div class="head"><button class="btn ghost sm" data-cal="-1" aria-label="Mois précédent">‹</button><h2 style="text-transform:capitalize">${MOIS[calM]} ${calY}</h2><button class="btn ghost sm" data-cal="1" aria-label="Mois suivant">›</button></div><div class="cal">${c}</div><div class="leg"><span><i class="cd done"></i>Skié</span><span><i class="cd plan"></i>Prévu</span><span><i class="cd tod"></i>Aujourd’hui</span>${all.some(e => isDone(e) && !isHere(e)) ? `<span><i class="cd done oth"></i>Autre station</span>` : ""}<span><em class="mk">E</em>Entretien</span></div><p class="muted" style="margin:10px 0 0">Touche une visite pour son bilan, ou une date vide pour l’ajouter.</p>${["edge"].map(k => { const sk = gearList("skis"), L = (sk.length > 1 ? sk.map(x => x.id) : [""]).map(x => care(x, k)).sort((a, b) => a.left - b.left)[0]; return `<button class="ev" data-gocare><span class="evb"><b>Dernier entretien des skis</b><small>${L.last ? fmtDate(L.last) : "Aucun noté"}</small></span><span class="pill ${L.left <= 0 ? "warn" : "on"}">${L.left <= 0 ? "À prévoir" : "Encore " + pl(L.left, "jour")}</span></button>`; }).join("")}</div>`;
+    for(let d = 1; d <= n; d++){ const s = `${calY}-${pad(calM+1)}-${pad(d)}`, e = by[s], dn = e && e.find(isDone), mk = maintOn(s), cp = carePlans(s).length > 0, ml = mk.wax || mk.edge || cp ? "E" : "", mp = cp && !mk.wax && !mk.edge; c += `<button class="cd${dn ? " done" + (isHere(dn) ? "" : " oth") : e ? " plan" : ""}${s === t ? " tod" : ""}" data-day="${s}" aria-label="${fmtDate(s)}${dn ? ", skié" : e ? ", prévu" : ""}${mp ? ", entretien prévu" : ml ? ", " + careName(mk).toLowerCase() : ""}">${d}${ml ? `<em class="mk${mp ? " pl" : ""}">${ml}</em>` : ""}${dn && dn.runs ? `<small>${dn.runs}</small>` : ""}</button>`; }
+    H += `<div class="card"><div class="head"><button class="btn ghost sm" data-cal="-1" aria-label="Mois précédent">‹</button><h2 style="text-transform:capitalize">${MOIS[calM]} ${calY}</h2><button class="btn ghost sm" data-cal="1" aria-label="Mois suivant">›</button></div><div class="cal">${c}</div><div class="leg"><span><i class="cd done"></i>Skié</span><span><i class="cd plan"></i>Prévu</span><span><i class="cd tod"></i>Aujourd’hui</span>${all.some(e => isDone(e) && !isHere(e)) ? `<span><i class="cd done oth"></i>Autre station</span>` : ""}<span><em class="mk">E</em>Entretien</span>${carePlans().length ? `<span><em class="mk pl">E</em>Entretien prévu</span>` : ""}</div><p class="muted" style="margin:10px 0 0">Touche une visite pour son bilan, ou une date vide pour l’ajouter.</p>${["edge"].map(k => { const sk = gearList("skis"), L = (sk.length > 1 ? sk.map(x => x.id) : [""]).map(x => care(x, k)).sort((a, b) => a.left - b.left)[0]; return `<button class="ev" data-gocare><span class="evb"><b>Dernier entretien des skis</b><small>${L.last ? fmtDate(L.last) : "Aucun noté"}</small></span><span class="pill ${L.left <= 0 ? "warn" : "on"}">${L.left <= 0 ? "À prévoir" : "Encore " + pl(L.left, "jour")}</span></button>`; }).join("")}</div>`;
     if(days){
       const log = vs.flatMap(e => e.log || []), km = sum(vs, "km"), w = logSum(log).wait, did = trailStats(vs).filter(r => r.n).length;
       H += `<div class="card"><h2>Ma saison en chiffres</h2><div class="nums" style="margin-top:12px">${num(nf(sum(vs, "vert")) + "<small> m</small>", "dénivelé")}${num(sum(vs, "mins") ? hm(sum(vs, "mins")) : "–", "temps de ski")}${num((Math.max(0, ...vs.map(e => +e.vmax || 0)) || "–") + "<small> km/h</small>", "vitesse max")}${num(nf(km, 1) + "<small> km</small>", "en descente")}${num(`${did}<small>/${TRAILS.length}</small>`, "pistes essayées")}${num(w === null ? "–" : ms(w), "attente moy.")}</div><button class="btn ghost wide" data-gosk="1">Toutes mes statistiques</button></div>`;
     }
-    const list = all.filter(e => season === "all" || seasonOf(e.date) === season), plan = list.filter(e => !isDone(e)), done = list.filter(isDone).reverse();
-    const row = e => `<button class="ev" data-ev="${e.id}"><span class="evd">${toDate(e.date).getDate()}<small>${MOIS_C[toDate(e.date).getMonth()]}</small></span><span class="evb"><b>${e.title || !isHere(e) ? esc(e.title || placeOf(e)) : JOURS[toDate(e.date).getDay()]}</b><small>${dayBits(e)}</small></span>${!isDone(e) && e.date <= t ? `<span class="pill warn">À compléter</span>` : `<span class="muted" aria-hidden="true">›</span>`}</button>`;
+    const inS = e => season === "all" || seasonOf(e.date) === season, list = all.filter(inS), plan = [...list.filter(e => !isDone(e)), ...carePlans().filter(inS)].sort((a, b) => a.date.localeCompare(b.date)), done = list.filter(isDone).reverse();
+    const row = e => `<button class="ev" data-ev="${e.id}"><span class="evd">${toDate(e.date).getDate()}<small>${MOIS_C[toDate(e.date).getMonth()]}</small></span><span class="evb"><b>${e.title || !isHere(e) ? esc(e.title || placeOf(e)) : JOURS[toDate(e.date).getDay()]}</b><small>${isCareP(e) ? "Cirage et aiguisage" : dayBits(e)}</small></span>${!isDone(e) && e.date <= t ? `<span class="pill warn">À compléter</span>` : `<span class="muted" aria-hidden="true">›</span>`}</button>`;
     if(plan.length) H += `<div class="card"><h2>Prévues</h2>${plan.map(row).join("")}</div>`;
     H += `<div class="card"><h2>Mes visites</h2>${done.length ? (allDays ? done : done.slice(0, 5)).map(row).join("") : `<p class="empty">Ta première visite apparaîtra ici.</p>`}${done.length > 5 ? `<button class="btn ghost wide" data-more="days">${allDays ? "Voir moins" : `Voir les ${done.length}`}</button>` : ""}<button class="btn ghost wide" data-add="${t}">+ Ajouter une visite</button></div>`;
   } else {
@@ -1467,10 +1475,15 @@ function renderGear(){
 // ===================== Fiches (formulaires) =====================
 let onSave = null, onDel = null;
 function sheet(title, body, save, del){
-  onSave = save; onDel = del; $("shTitle").textContent = title;
+  onSave = save; onDel = del; touched = false; $("shTitle").textContent = title;
   $("shBody").innerHTML = body + (save ? `<div class="err" id="shErr" role="alert"></div><button class="btn wide" id="shSave">Enregistrer</button>` : "") + (del ? `<button class="btn danger wide" id="shDel">Effacer</button>` : "");
   $("sheet").hidden = false; $("sheet").querySelector(".ovbox").scrollTop = 0; document.body.style.overflow = "hidden";
 }
+// Un toucher à l’extérieur ferme la fenêtre. Si quelque chose a été changé, on demande avant.
+let touched = false, downOut = false;
+document.addEventListener("pointerdown", e => { downOut = e.target.id === "sheet"; }, true);   // pas quand on glisse de l’intérieur vers l’extérieur
+["input", "change"].forEach(k => $("shBody").addEventListener(k, () => { touched = true; }));
+$("shBody").addEventListener("click", e => { const b = e.target.closest("button"); if(b && ["t", "p", "m", "s", "h", "lm", "lp", "w"].some(k => b.dataset[k] !== undefined)) touched = true; }, true);
 function closeSheet(){ $("sheet").hidden = true; document.body.style.overflow = ""; onSave = onDel = null; }
 const V = id => ($(id) ? $(id).value : "");
 const inp = (id, l, v, a = "") => a.includes('type="date"') ? dateInp(id, l, v, (a.match(/max="([^"]+)"/) || [])[1] || "")
@@ -1495,7 +1508,10 @@ document.addEventListener("click", ev => {
 const NUM = 'type="text" inputmode="decimal" autocomplete="off"';
 // Ajouter une journée : date, moment, pistes, nombre de descentes. Le reste est replié et facultatif.
 // Date passée ou aujourd’hui = skiée ; date future = prévue.
+const maintIds = d => Object.keys(D.maint).filter(k => D.maint[k].date === d), skiOn = () => !$("fSkied") || $("fSkied").checked;
 function dayForm(e, fromGps){
+  const cp0 = e.date ? carePlans(e.date) : [];   // entretien déjà prévu ce jour-là
+  if(isCareP(e)) e = evList().find(x => x.date === e.date) || {date: e.date};
   const id = e.id || newId(), sk = gearList("skis"), tr = {...(e.trails || {})}, li = {...(e.lifts || {})}, t = todayStr();
   let when = e.when || (e.date === t && nowH() >= 16 ? "soir" : "jour");
   // Pistes : on touche un numéro pour l’ajouter ; chaque piste choisie a son propre − nombre +.
@@ -1508,21 +1524,37 @@ function dayForm(e, fromGps){
   const count = () => { const n = Object.keys(tr).length, p = Object.values(tr).reduce((a, b) => a + b, 0); return {n, p, txt: n ? `${pl(n, "piste")}, ${pl(p, "passage")}` : (names ? "Touche une piste pour l’ajouter." : "Touche un numéro pour l’ajouter. Garde le doigt dessus pour voir son nom.")}; };
   let runs = +e.runs || 0, mins = Math.round(+e.mins || 0), autoRuns = !e.runs;   // descentes comptées d’après les pistes, tant qu’on ne les corrige pas
   sheet(e.id ? "Modifier la journée" : "Ajouter une journée", `${inp("fDate", "Date", e.date, 'type="date"')}
-    <label id="lbW">Moment</label><div class="seg" id="fWhen" role="group" aria-labelledby="lbW" style="margin:0">${[["jour","Jour"],["soir","Soir"],["mixte","Les deux"]].map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${when === k}">${l}</button>`).join("")}</div>
-    <div id="skied"><div class="head" style="margin:12px 0 4px"><label id="lbT" style="margin:0">Pistes faites</label><div class="seg" id="trMode" style="margin:0;width:180px"><button type="button" data-n="0" aria-pressed="${!names}">Numéros</button><button type="button" data-n="1" aria-pressed="${names}">Noms</button></div></div><p class="muted" id="trTxt" style="margin:0 0 6px" aria-live="polite">${count().txt}</p><div class="tgrid${names ? " nms" : ""}" id="picks" role="group" aria-labelledby="lbT">${grid()}</div><div id="trMine">${mine()}</div>
+    <div class="what" id="fWhat">${e.id && isDone(e) ? "" : `<label class="chk"><input type="checkbox" id="fSkied"${e.id || !cp0.length ? " checked" : ""}><span id="skiLb">J’ai skié</span></label>`}<label class="chk"><input type="checkbox" id="fCare">Entretien des skis</label></div><p class="muted" id="careTxt" style="margin:2px 0 0" hidden>Cirage et aiguisage.</p>
+    <div id="fMoment"><label id="lbW">Moment</label><div class="seg" id="fWhen" role="group" aria-labelledby="lbW" style="margin:0">${[["jour","Jour"],["soir","Soir"],["mixte","Les deux"]].map(([k, l]) => `<button type="button" data-w="${k}" aria-pressed="${when === k}">${l}</button>`).join("")}</div></div>
+    <div id="skied"><details class="fold" id="fDet"${(e.id && isDone(e)) || fromGps || tab === "gps" ? " open" : ""}><summary>Ajouter des détails</summary><div><p class="muted" style="margin:0">Tout est facultatif. Le GPS les remplit s’il était allumé.</p><div class="head" style="margin:12px 0 4px"><label id="lbT" style="margin:0">Pistes faites</label><div class="seg" id="trMode" style="margin:0;width:180px"><button type="button" data-n="0" aria-pressed="${!names}">Numéros</button><button type="button" data-n="1" aria-pressed="${names}">Noms</button></div></div><p class="muted" id="trTxt" style="margin:0 0 6px" aria-live="polite">${count().txt}</p><div class="tgrid${names ? " nms" : ""}" id="picks" role="group" aria-labelledby="lbT">${grid()}</div><div id="trMine">${mine()}</div>
     <label id="lbR" style="margin-top:16px">Nombre de descentes</label><div class="step" role="group" aria-labelledby="lbR"><button type="button" class="btn ghost" data-s="-1" aria-label="Une de moins">−</button><output id="fRuns" aria-live="polite"></output><button type="button" class="btn ghost" data-s="1" aria-label="Une de plus">+</button><button type="button" class="btn ghost" data-s="5" aria-label="Cinq de plus">+5</button></div><p class="muted" id="runTxt" style="margin:4px 0 0"></p>
     <label id="lbH">Durée</label><div class="step" role="group" aria-labelledby="lbH"><button type="button" class="btn ghost" data-h="-30" aria-label="30 minutes de moins">−</button><output id="fHrs" aria-live="polite"></output><button type="button" class="btn ghost" data-h="30" aria-label="30 minutes de plus">+</button><button type="button" class="btn ghost" data-h="60" aria-label="Une heure de plus">+1 h</button></div>
     <label id="lbL"${LIFTS.length ? "" : " hidden"}>Remontées</label><div id="liMine" role="group" aria-labelledby="lbL">${lifts()}</div>
     ${(e.log || []).length ? `<details class="fold"><summary>Détail des ${e.log.length} descentes (GPS)</summary><div>${e.log.map(runCard).join("")}</div></details>` : ""}
-    <details class="fold" id="fMore"><summary>Endroit et note</summary><div>
+    <div id="fMore">
       ${inp("fPlace", "Endroit", e.place || STN.name)}${MULTI ? `<p class="muted" style="margin:4px 0 0">Pour choisir les pistes d’une autre station, change d’abord de station dans le premier onglet.</p>` : ""}
       ${sk.length > 1 ? `<label for="fSki">Skis</label><select id="fSki">${sk.map(s => `<option value="${s.id}"${e.ski === s.id ? " selected" : ""}>${esc(s.name)}</option>`).join("")}</select>` : ""}
-      <label for="fNote">Note</label><textarea id="fNote" maxlength="500">${esc(e.note || "")}</textarea></div></details></div>`, () => {
-    const date = V("fDate"), done = !!date && date <= t;
+      <label for="fNote">Note</label><textarea id="fNote" maxlength="500">${esc(e.note || "")}</textarea></div></div></details></div>`, () => {
+    const date = V("fDate"), done = !!date && date <= t, ski = skiOn(), care = $("fCare").checked;
+    if(!date) return "Choisis une date.";
+    const P = [...cp0, ...carePlans(date).filter(x => !cp0.some(y => y.id === x.id))];
+    if(!ski && !care && !P.length && !maintIds(date).length && !e.id) return "Coche au moins une case.";
+    const gone = L => L.forEach(x => send({type: "eventDel", id: x.id}, `Entretien prévu effacé : ${x.date}`));
+    // Entretien : ajouté, prévu ou enlevé seulement si quelque chose a changé
+    const careSave = () => {
+      if(!done){ if(!care){ gone(P); return null; } gone(P.slice(1)); return P[0] && P[0].date === date ? null : send({type: "eventSave", id: P[0] ? P[0].id : newId(), date, title: CARE, place: STN.name, note: "", done: false, when: "jour"}, `Entretien prévu : ${date}`); }
+      let m = null; const had = maintIds(date);
+      if(care && !had.length) m = send({type: "maintSave", id: newId(), date, wax: true, edge: true, gear: sk.length > 1 ? V("fSki") : "", note: ""}, `Entretien complet : ${date}`);
+      else if(!care) had.forEach(k => send({type: "maintDel", id: k}, `Entretien effacé : ${date}`));
+      if(!m) gone(P); return m;
+    };
+    const show = () => { const d = toDate(date); calY = d.getFullYear(); calM = d.getMonth(); render(); };
+    if(!ski){ const m = careSave(); if(!m){ if(e.id) send({type: "eventDel", id}, `Journée prévue effacée : ${e.date}`); show(); } return m; }
     const op = {type:"eventSave", id, date, title:e.title || "", place:V("fPlace"), note:V("fNote"), done, when, runs: done && runs ? runs : null, vert:e.vert, km:e.km, vmax:e.vmax, mins: done && mins ? mins : null, trails: done ? tr : {}, lifts: done ? li : {}, log: done ? e.log : [], ski: sk.length > 1 ? V("fSki") : e.ski || ""};
-    const r = send(op, `Journée ${op.done ? "skiée" : "prévue"} : ${op.date}${op.runs ? ` · ${op.runs} descentes` : ""}`); if(!r){ if(fromGps) gpsClear(true); const d = toDate(date); calY = d.getFullYear(); calM = d.getMonth(); render(); } return r;
+    const r = send(op, `Journée ${op.done ? "skiée" : "prévue"} : ${op.date}${op.runs ? ` · ${op.runs} descentes` : ""}`); if(!r){ if(fromGps) gpsClear(true); careSave(); show(); } return r;
   }, e.id && !fromGps ? () => send({type:"eventDel", id}, `Journée effacée : ${e.date}`) : null);
-  const mode = () => { const d = V("fDate"), fut = d > t; $("skied").hidden = fut; $("shSave").textContent = fut ? "Planifier" : "Enregistrer"; }; mode();
+  let careSet = false; $("fCare").onchange = () => { careSet = true; mode(); }; if($("fSkied")) $("fSkied").onchange = () => mode();
+  const mode = () => { const d = V("fDate"), fut = d > t; if(!careSet) $("fCare").checked = maintIds(d).length > 0 || cp0.length > 0 || carePlans(d).length > 0; if($("skiLb")) $("skiLb").textContent = fut ? "Ski" : "J’ai skié"; if(!e.id) $("shTitle").textContent = fut ? "Planifier une journée" : "Ajouter une journée"; $("careTxt").hidden = !$("fCare").checked; $("fMoment").hidden = !skiOn(); $("skied").hidden = fut || !skiOn(); $("shSave").textContent = fut ? "Planifier" : "Enregistrer"; }; mode();
   $("fDate").addEventListener("change", mode);
   $("fWhen").onclick = x => { const b = x.target.closest("button"); if(!b) return; when = b.dataset.w; $("fWhen").querySelectorAll("button").forEach(q => q.setAttribute("aria-pressed", q === b)); };
   const note = () => { $("fRuns").textContent = runs || "–"; $("fHrs").textContent = mins ? hm(mins) : "–"; $("runTxt").textContent = autoRuns && count().p ? "Compté d’après tes pistes. Corrige si une descente en combine plusieurs." : ""; };
@@ -1746,7 +1778,8 @@ $("gpxFile").addEventListener("change", async e => {
     if(m){ impMsg = m; renderGps(); const k = $("impMsg"); if(k) k.scrollIntoView({block: "center"}); } }
 });
 $("sheet").addEventListener("click", e => {
-  if(e.target.id === "sheet" && !onSave || e.target.closest("[data-close]")) return closeSheet();
+  if(e.target.id === "sheet"){ if(downOut && (!onSave || !touched || confirm("Fermer sans enregistrer tes changements ?"))) closeSheet(); return; }   // toucher à l’extérieur
+  if(e.target.closest("[data-close]")) return closeSheet();
   if(e.target.id === "shSave"){ const m = onSave(); if(m) $("shErr").textContent = m; else closeSheet(); }
   if(e.target.id === "shDel" && confirm("Effacer pour de bon ?")){ onDel(); closeSheet(); }
 });
